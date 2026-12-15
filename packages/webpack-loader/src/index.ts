@@ -183,6 +183,12 @@ interface Options {
    * inlining the helper. Defaults to `false`.
    */
   importHelpers?: boolean;
+  /**
+   * Emit a named export for each named operation and fragment (plus the helpers
+   * that build those documents at load time). Set to `false` to emit only the
+   * default document export, matching the 8.0.1 output shape. Defaults to `true`.
+   */
+  namedExports?: boolean;
 }
 
 function expandImports(source: string, options: Options) {
@@ -403,14 +409,16 @@ function emitLoaderCode(
     return `module.exports = ${identifier}`;
   }
 
-  if (namedDefinitions.length === 0 || options.esModule) {
+  const namedExportsEnabled = options.namedExports !== false;
+
+  if (!namedExportsEnabled || namedDefinitions.length === 0 || options.esModule) {
     outputCode += `
     ${exportDefaultStatement('doc')}
   `;
   }
 
   const hasImports = parseImportPaths(source).length > 0;
-  if (namedDefinitions.length > 0 || (!options.esModule && hasImports)) {
+  if (namedExportsEnabled && (namedDefinitions.length > 0 || (!options.esModule && hasImports))) {
     const seenNames = new Map<string, string>();
     for (const def of namedDefinitions) {
       const opName = def.name.value;
@@ -492,7 +500,7 @@ export default function graphqlLoader(this: LoaderContext<Options>, source: stri
   // TODO: This should probably use this.getOptions()
   const options = (this.query as Options) || {};
   const contextDir = loaderContextDir(this);
-  const needsImportedNames = parseImportPaths(source).length > 0;
+  const needsImportedNames = options.namedExports !== false && parseImportPaths(source).length > 0;
 
   if (!needsImportedNames) {
     return emitLoaderCode(source, options, []);

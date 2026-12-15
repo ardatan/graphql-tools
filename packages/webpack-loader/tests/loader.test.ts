@@ -47,6 +47,54 @@ testIf(!globalThis.Bun)('basic query', () => {
   expect(print(exported.Foo)).toBe(print(parse(docStr)));
 });
 
+testIf(!globalThis.Bun)('namedExports defaults to true for a single named query', () => {
+  const docStr = 'query Viewer { viewer { id } }';
+  const doc = useLoader(docStr, { importHelpers: true });
+
+  expect(doc).toContain('$gqlOneQuery');
+  expect(doc).toContain('module.exports = $gqlExports');
+  expect(doc).not.toContain('module.exports = doc');
+
+  const exported = evaluateLoader(docStr, { importHelpers: true }, () => ({
+    useUnique: () => (defs: unknown) => defs,
+  }));
+  expect(print(exported)).toBe(print(parse(docStr, { noLocation: true })));
+  expect(print(exported.Viewer)).toBe(print(parse(docStr, { noLocation: true })));
+});
+
+testIf(!globalThis.Bun)('namedExports false emits only the default document (#8755)', () => {
+  const docStr = 'query Viewer { viewer { id } }';
+  const doc = useLoader(docStr, {
+    namedExports: false,
+    importHelpers: true,
+  });
+
+  expect(doc).toContain('module.exports = doc');
+  expect(doc).not.toContain('$gqlOneQuery');
+  expect(doc).not.toContain('$gqlCollectFragmentReferences');
+  expect(doc).not.toContain('$gqlEachNamedDefinition');
+  expect(doc).not.toContain('export { $gql_exp_');
+
+  const exported = evaluateLoader(docStr, { namedExports: false, importHelpers: true }, () => ({
+    useUnique: () => (defs: unknown) => defs,
+  }));
+  expect(print(exported)).toBe(print(parse(docStr, { noLocation: true })));
+  expect(exported.Viewer).toBeUndefined();
+});
+
+test('namedExports false with esModule skips named export helpers (#8755)', () => {
+  const docStr = 'query Viewer { viewer { id } }';
+  const doc = useLoader(docStr, {
+    namedExports: false,
+    esModule: true,
+    importHelpers: true,
+  });
+
+  expect(doc).toContain('export default doc');
+  expect(doc).not.toContain('$gqlOneQuery');
+  expect(doc).not.toContain('export { $gql_exp_');
+});
+
 testIf(!globalThis.Bun)('CommonJS keeps __proto__ as an own named export', () => {
   const docStr = /* GraphQL */ `
     query __proto__ {
