@@ -1,9 +1,6 @@
-import { print } from 'graphql';
-import {
-  DisposableExecutor,
-  ExecutionRequest,
-  observableToAsyncIterable,
-} from '@graphql-tools/utils';
+import { defaultPrintFn, serializeExecutionRequest } from '@graphql-tools/executor-common';
+import { DisposableExecutor, ExecutionRequest } from '@graphql-tools/utils';
+import { fakePromise } from '@whatwg-node/promise-helpers';
 
 export enum LEGACY_WS {
   CONNECTION_INIT = 'connection_init',
@@ -16,31 +13,6 @@ export enum LEGACY_WS {
   DATA = 'data',
   ERROR = 'error',
   COMPLETE = 'complete',
-}
-
-/**
- * Minimal WebSocket constructor shape used by the legacy protocol executor.
- * Compatible with `globalThis.WebSocket`, the `ws` package, and user polyfills.
- */
-export interface LegacyWebSocket {
-  readyState: number;
-  send(data: string, callback?: (error?: Error) => void): void;
-  /** Present on `ws`; standard WebSocket uses `close` instead. */
-  terminate?(): void;
-  close?(code?: number, reason?: string): void;
-  onopen: ((ev?: unknown) => void) | null;
-  onerror: ((ev: { error?: Error } | Event) => void) | null;
-  onclose: ((ev?: unknown) => void) | null;
-  onmessage: ((ev: { data: { toString(encoding?: string): string } | string }) => void) | null;
-}
-
-export interface LegacyWebSocketConstructor {
-  new (
-    url: string,
-    protocols?: string | string[],
-    options?: Record<string, unknown>,
-  ): LegacyWebSocket;
-  readonly OPEN: number;
 }
 
 export interface LegacyWSExecutorOpts {
@@ -58,40 +30,11 @@ function isConnectionParamsRecord(value: unknown): value is Record<string, unkno
   return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
-const WS_MISSING_ERROR =
-  '@graphql-tools/executor-legacy-ws needs a WebSocket implementation. Pass webSocketImpl, or run on a runtime with globalThis.WebSocket (Node 22+, Bun, browsers).';
-
-/**
- * Resolves the WebSocket implementation for the legacy protocol.
- * Prefers an explicit constructor; otherwise uses `globalThis.WebSocket`.
- */
-export function resolveLegacyWebSocketImpl(
-  WebSocketImpl?: LegacyWebSocketConstructor | null,
-): LegacyWebSocketConstructor {
-  if (WebSocketImpl != null) {
-    return WebSocketImpl;
-  }
-  const NativeWebSocket = globalThis.WebSocket as LegacyWebSocketConstructor | undefined;
-  if (NativeWebSocket == null) {
-    throw new Error(WS_MISSING_ERROR);
-  }
-  return NativeWebSocket;
-}
-
-function forceCloseSocket(websocket: LegacyWebSocket) {
-  if (typeof websocket.terminate === 'function') {
-    websocket.terminate();
-    return;
-  }
-  websocket.close?.();
-}
-
 export function buildWSLegacyExecutor(
   subscriptionsEndpoint: string,
-  WebSocketImpl?: LegacyWebSocketConstructor | null,
+  WebSocketImpl: typeof WebSocket = globalThis.WebSocket,
   options?: LegacyWSExecutorOpts,
 ): DisposableExecutor {
-  const SocketImpl = resolveLegacyWebSocketImpl(WebSocketImpl);
   const disposers = new Set<() => void>();
   let operationSeq = 0;
 
@@ -121,165 +64,198 @@ export function buildWSLegacyExecutor(
     operationSeq += 1;
     const id = `${operationSeq.toString(36)}-${Math.random().toString(36).slice(2)}`;
 
-    return observableToAsyncIterable({
-      subscribe(observer) {
-        let closed = false;
-        const websocket = new SocketImpl(subscriptionsEndpoint, 'graphql-ws', {
-          followRedirects: true,
-          headers: options?.headers,
-          rejectUnauthorized: options?.rejectUnauthorized ?? true,
-          skipUTF8Validation: true,
-        });
+    const pullQueue: Array<(result: IteratorResult<any>) => void> = [];
+    const pushQueue: Array<IteratorResult<any>> = [];
+    let listening = true;
+    let closed = false;
 
-        function closeSocket(sendStop: boolean) {
-          if (closed) {
-            return;
-          }
-          closed = true;
-          disposers.delete(disposeSocket);
-          if (websocket.readyState === SocketImpl.OPEN) {
-            if (sendStop) {
-              websocket.send(
-                JSON.stringify({
-                  type: LEGACY_WS.STOP,
-                  id,
-                }),
-              );
-            }
-            websocket.send(
-              JSON.stringify({
-                type: LEGACY_WS.CONNECTION_TERMINATE,
-              }),
-            );
-          }
-          forceCloseSocket(websocket);
-        }
+    function push(result: IteratorResult<any>) {
+      if (pullQueue.length !== 0) {
+        pullQueue.shift()!(result);
+      } else {
+        pushQueue.push(result);
+      }
+    }
 
-        function endWithError(err: unknown) {
-          if (closed) {
-            return;
-          }
-          closeSocket(false);
-          observer.error(err as Error);
-          observer.complete();
-        }
+    function pushValue(value: any) {
+      push({ value, done: false });
+    }
 
-        function disposeSocket() {
-          if (closed) {
-            return;
-          }
-          closeSocket(false);
-          observer.complete();
-        }
+    function pushDone() {
+      push({ value: undefined, done: true });
+      listening = false;
+    }
 
-        disposers.add(disposeSocket);
+    // Third-arg client options are used by `ws`; ignored by standard WebSocket.
+    const websocket = new (WebSocketImpl as any)(subscriptionsEndpoint, 'graphql-ws', {
+      followRedirects: true,
+      headers: options?.headers,
+      rejectUnauthorized: options?.rejectUnauthorized ?? true,
+      skipUTF8Validation: true,
+    }) as WebSocket;
 
-        websocket.onopen = () => {
-          if (closed) {
-            return;
-          }
+    function closeSocket(sendStop: boolean) {
+      if (closed) {
+        return;
+      }
+      closed = true;
+      disposers.delete(disposeSocket);
+      if (websocket.readyState === WebSocketImpl.OPEN) {
+        if (sendStop) {
           websocket.send(
             JSON.stringify({
-              type: LEGACY_WS.CONNECTION_INIT,
-              payload: connectionParams,
+              type: LEGACY_WS.STOP,
+              id,
             }),
-            (error: any) => {
-              if (error) {
-                endWithError(error);
-              }
-            },
           );
-        };
+        }
+        websocket.send(
+          JSON.stringify({
+            type: LEGACY_WS.CONNECTION_TERMINATE,
+          }),
+        );
+      }
+      websocket.close();
+    }
 
-        websocket.onerror = event => {
-          endWithError('error' in event ? event.error : event);
-        };
+    function endWithError(err: unknown) {
+      if (closed) {
+        return;
+      }
+      closeSocket(false);
+      pushValue({ errors: [err] });
+      pushDone();
+    }
 
-        websocket.onclose = () => {
-          if (closed) {
-            return;
-          }
-          closed = true;
-          disposers.delete(disposeSocket);
-          observer.complete();
-        };
+    const disposeSocket = () => {
+      if (closed) {
+        return;
+      }
+      closeSocket(false);
+      pushDone();
+    };
+    disposers.add(disposeSocket);
 
-        websocket.onmessage = event => {
-          if (closed) {
-            return;
-          }
-          let data: any;
-          try {
-            const raw = typeof event.data === 'string' ? event.data : event.data.toString('utf-8');
-            data = JSON.parse(raw);
-          } catch (error) {
-            endWithError(error);
-            return;
-          }
-          switch (data.type) {
-            case LEGACY_WS.CONNECTION_ACK: {
-              websocket.send(
-                JSON.stringify({
-                  type: LEGACY_WS.START,
-                  id,
-                  payload: {
-                    query: print(request.document),
-                    variables: request.variables,
-                    operationName: request.operationName,
-                  },
-                }),
-                (error: any) => {
-                  if (error) {
-                    endWithError(error);
-                  }
-                },
-              );
-              break;
-            }
-            case LEGACY_WS.CONNECTION_ERROR: {
-              endWithError(data.payload);
-              break;
-            }
-            case LEGACY_WS.CONNECTION_KEEP_ALIVE: {
-              break;
-            }
-            case LEGACY_WS.DATA: {
-              if (data.id !== id) {
-                break;
-              }
-              observer.next(data.payload);
-              break;
-            }
-            case LEGACY_WS.ERROR: {
-              if (data.id !== id) {
-                break;
-              }
-              endWithError(data.payload);
-              break;
-            }
-            case LEGACY_WS.COMPLETE: {
-              if (data.id !== id) {
-                break;
-              }
-              closeSocket(false);
-              observer.complete();
-              break;
-            }
-          }
-        };
+    websocket.onopen = () => {
+      if (closed) {
+        return;
+      }
+      websocket.send(
+        JSON.stringify({
+          type: LEGACY_WS.CONNECTION_INIT,
+          payload: connectionParams,
+        }),
+      );
+    };
 
-        return {
-          unsubscribe: () => {
-            closeSocket(true);
-          },
-        };
+    websocket.onerror = event => {
+      endWithError('error' in event ? (event as ErrorEvent).error : event);
+    };
+
+    websocket.onclose = () => {
+      if (closed) {
+        return;
+      }
+      closed = true;
+      disposers.delete(disposeSocket);
+      pushDone();
+    };
+
+    websocket.onmessage = event => {
+      if (closed) {
+        return;
+      }
+      let data: any;
+      try {
+        const raw =
+          typeof event.data === 'string'
+            ? event.data
+            : Buffer.isBuffer(event.data) || typeof (event.data as any)?.toString === 'function'
+              ? String((event.data as any).toString('utf-8'))
+              : String(event.data);
+        data = JSON.parse(raw);
+      } catch (error) {
+        endWithError(error);
+        return;
+      }
+      switch (data.type) {
+        case LEGACY_WS.CONNECTION_ACK: {
+          websocket.send(
+            JSON.stringify({
+              type: LEGACY_WS.START,
+              id,
+              payload: serializeExecutionRequest({
+                executionRequest: request,
+                printFn: defaultPrintFn,
+              }),
+            }),
+          );
+          break;
+        }
+        case LEGACY_WS.CONNECTION_ERROR: {
+          endWithError(data.payload);
+          break;
+        }
+        case LEGACY_WS.CONNECTION_KEEP_ALIVE: {
+          break;
+        }
+        case LEGACY_WS.DATA: {
+          if (data.id !== id) {
+            break;
+          }
+          pushValue(data.payload);
+          break;
+        }
+        case LEGACY_WS.ERROR: {
+          if (data.id !== id) {
+            break;
+          }
+          endWithError(data.payload);
+          break;
+        }
+        case LEGACY_WS.COMPLETE: {
+          if (data.id !== id) {
+            break;
+          }
+          closeSocket(false);
+          pushDone();
+          break;
+        }
+      }
+    };
+
+    const iterator: AsyncIterableIterator<any> = {
+      next() {
+        if (!listening) {
+          return fakePromise({ value: undefined, done: true as const });
+        }
+        if (pushQueue.length !== 0) {
+          return fakePromise(pushQueue.shift()!);
+        }
+        return new Promise(resolve => {
+          pullQueue.push(resolve);
+        });
       },
-    });
+      return() {
+        if (!closed) {
+          closeSocket(true);
+        }
+        listening = false;
+        pullQueue.length = 0;
+        pushQueue.length = 0;
+        return fakePromise({ value: undefined, done: true as const });
+      },
+      [Symbol.asyncIterator]() {
+        return this;
+      },
+    };
+
+    return iterator;
   };
 
   executor[Symbol.dispose] = () => {
-    for (const disposeSocket of [...disposers]) {
-      disposeSocket();
+    for (const dispose of [...disposers]) {
+      dispose();
     }
   };
 

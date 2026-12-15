@@ -51,7 +51,9 @@
     "graphql": "^16.0.0 || ^17.0.0"
   },
   "dependencies": {
+    "@graphql-tools/executor-common": "^2.1.0",
     "@graphql-tools/utils": "^13.2.3",
+    "@whatwg-node/promise-helpers": "^2.0.2",
     "tslib": "^2.4.0"
   },
   "publishConfig": {

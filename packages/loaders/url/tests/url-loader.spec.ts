@@ -345,11 +345,10 @@ describe('Schema URL Loader', () => {
     assertNonMaybe(result.document);
     expect(print(result.document)).toBeSimilarGqlDoc(testTypeDefs);
   });
-  it('defaults webSocketImpl to undefined so graphql-ws can use globalThis.WebSocket', () => {
+  it('leaves webSocketImpl unset by default so graphql-ws uses globalThis.WebSocket', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const syncImport = (moduleName: string) => require(moduleName);
     expect(loader.getWebSocketImpl(syncImport, {})).toBeUndefined();
-    expect(globalThis.WebSocket).toBeDefined();
   });
 
   it('honors an explicit webSocketImpl override', () => {

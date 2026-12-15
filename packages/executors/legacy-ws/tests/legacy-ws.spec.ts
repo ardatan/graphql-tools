@@ -1,9 +1,5 @@
 import { parse } from 'graphql';
-import {
-  buildWSLegacyExecutor,
-  LEGACY_WS,
-  resolveLegacyWebSocketImpl,
-} from '@graphql-tools/executor-legacy-ws';
+import { buildWSLegacyExecutor, LEGACY_WS } from '@graphql-tools/executor-legacy-ws';
 import { ExecutionResult } from '@graphql-tools/utils';
 
 const document = parse(/* GraphQL */ `
@@ -22,7 +18,7 @@ class FakeSocket {
 
   readyState = FakeSocket.CONNECTING;
   sent: string[] = [];
-  terminated = false;
+  closed = false;
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: { toString(encoding?: string): string } }) => void) | null = null;
   onerror: ((event: { error: Error }) => void) | null = null;
@@ -41,8 +37,8 @@ class FakeSocket {
     callback?.();
   }
 
-  terminate() {
-    this.terminated = true;
+  close() {
+    this.closed = true;
     this.readyState = FakeSocket.CLOSED;
     this.onclose?.();
   }
@@ -263,7 +259,7 @@ describe('buildWSLegacyExecutor', () => {
 
     sockets[0]!.receive({ type: LEGACY_WS.ERROR, id: 'other', payload: [{ message: 'nope' }] });
     sockets[0]!.receive({ type: LEGACY_WS.COMPLETE, id: 'other' });
-    expect(sockets[0]!.terminated).toBe(false);
+    expect(sockets[0]!.closed).toBe(false);
 
     sockets[0]!.receive({
       type: LEGACY_WS.DATA,
@@ -289,13 +285,7 @@ describe('buildWSLegacyExecutor', () => {
     expect(sockets[1]!.options).toMatchObject({ rejectUnauthorized: false });
   });
 
-  it('uses an explicit webSocketImpl when provided', () => {
-    expect(resolveLegacyWebSocketImpl(FakeSocket as any)).toBe(FakeSocket);
-  });
-
   it('defaults to globalThis.WebSocket when no webSocketImpl is provided', () => {
-    const impl = resolveLegacyWebSocketImpl();
-    expect(impl).toBe(globalThis.WebSocket);
     const exec = buildWSLegacyExecutor('ws://localhost/graphql');
     expect(typeof exec).toBe('function');
   });
@@ -312,7 +302,7 @@ describe('buildWSLegacyExecutor', () => {
       value: { errors: [expect.any(SyntaxError)] },
     });
     await expect(iterator.next()).resolves.toEqual({ done: true, value: undefined });
-    expect(sockets[0]!.terminated).toBe(true);
+    expect(sockets[0]!.closed).toBe(true);
   });
 
   it('completes the iterator when the peer closes the socket', async () => {
@@ -324,7 +314,7 @@ describe('buildWSLegacyExecutor', () => {
     sockets[0]!.closeFromPeer();
 
     await expect(pending).resolves.toEqual({ done: true, value: undefined });
-    expect(sockets[0]!.terminated).toBe(false);
+    expect(sockets[0]!.closed).toBe(false);
   });
 
   it('completes a pending iterator when the executor is disposed', async () => {
@@ -337,6 +327,6 @@ describe('buildWSLegacyExecutor', () => {
     (exec as { [Symbol.dispose](): void })[Symbol.dispose]();
 
     await expect(pending).resolves.toEqual({ done: true, value: undefined });
-    expect(sockets[0]!.terminated).toBe(true);
+    expect(sockets[0]!.closed).toBe(true);
   });
 });

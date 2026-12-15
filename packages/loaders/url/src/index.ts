@@ -8,10 +8,7 @@ import {
   type FetchFn,
   type SyncFetchFn,
 } from '@graphql-tools/executor-http';
-import {
-  buildWSLegacyExecutor,
-  type LegacyWebSocketConstructor,
-} from '@graphql-tools/executor-legacy-ws';
+import { buildWSLegacyExecutor } from '@graphql-tools/executor-legacy-ws';
 import {
   AsyncExecutor,
   BaseLoaderOptions,
@@ -39,13 +36,6 @@ const asyncImport: AsyncImportFn = (moduleName: string) => import(`${moduleName}
 const syncImport: SyncImportFn = (moduleName: string) => require(`${moduleName}`);
 
 type HeadersConfig = Record<string, string>;
-
-/**
- * WebSocket constructor used for subscriptions. Defaults to `globalThis.WebSocket`
- * (Node 22+, Bun, browsers). Pass `ws` or another impl when you need Node-specific
- * options such as custom upgrade headers on the legacy protocol.
- */
-export type WebSocketImpl = LegacyWebSocketConstructor | (typeof globalThis)['WebSocket'];
 
 interface ExecutionExtensions {
   headers?: HeadersConfig;
@@ -82,7 +72,7 @@ export interface LoadFromUrlOptions
    * Custom WebSocket implementation used by the loaded schema if subscriptions
    * are enabled. Defaults to `globalThis.WebSocket`.
    */
-  webSocketImpl?: WebSocketImpl | string;
+  webSocketImpl?: typeof WebSocket | string;
   /**
    * Handle URL as schema SDL
    */
@@ -167,7 +157,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
 
   buildWSExecutor(
     subscriptionsEndpoint: string,
-    webSocketImpl: WebSocketImpl | undefined,
+    webSocketImpl: typeof WebSocket | undefined,
     connectionParams?: Record<string, unknown> | (() => Record<string, unknown>),
     headers?: HeadersConfig | (() => HeadersConfig),
   ): Executor {
@@ -188,7 +178,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
 
   buildWSLegacyExecutor(
     subscriptionsEndpoint: string,
-    WebSocketImpl: WebSocketImpl | undefined,
+    webSocketImpl: typeof WebSocket | undefined,
     options?: LoadFromUrlOptions,
   ): Executor {
     const WS_URL = switchProtocols(subscriptionsEndpoint, {
@@ -196,11 +186,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
       http: 'ws',
     });
 
-    return buildWSLegacyExecutor(
-      WS_URL,
-      WebSocketImpl as LegacyWebSocketConstructor | undefined,
-      options,
-    );
+    return buildWSLegacyExecutor(WS_URL, webSocketImpl, options);
   }
 
   getFetch(
@@ -245,14 +231,17 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
   getWebSocketImpl(
     importFn: AsyncImportFn,
     options?: LoadFromUrlOptions,
-  ): PromiseLike<WebSocketImpl | undefined>;
+  ): PromiseLike<typeof WebSocket | undefined>;
 
-  getWebSocketImpl(importFn: SyncImportFn, options?: LoadFromUrlOptions): WebSocketImpl | undefined;
+  getWebSocketImpl(
+    importFn: SyncImportFn,
+    options?: LoadFromUrlOptions,
+  ): typeof WebSocket | undefined;
 
   getWebSocketImpl(
     importFn: SyncImportFn | AsyncImportFn,
     options?: LoadFromUrlOptions,
-  ): WebSocketImpl | undefined | PromiseLike<WebSocketImpl | undefined> {
+  ): typeof WebSocket | undefined | PromiseLike<typeof WebSocket | undefined> {
     if (typeof options?.webSocketImpl === 'string') {
       const [moduleName, webSocketImplName] = options.webSocketImpl.split('#');
       return handleMaybePromise(
