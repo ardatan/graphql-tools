@@ -1,5 +1,10 @@
 import { parse } from 'graphql';
-import { buildWSLegacyExecutor, LEGACY_WS } from '@graphql-tools/executor-legacy-ws';
+import WebSocket from 'ws';
+import {
+  buildWSLegacyExecutor,
+  LEGACY_WS,
+  resolveLegacyWebSocketImpl,
+} from '@graphql-tools/executor-legacy-ws';
 import { ExecutionResult } from '@graphql-tools/utils';
 
 const document = parse(/* GraphQL */ `
@@ -283,6 +288,17 @@ describe('buildWSLegacyExecutor', () => {
     });
     insecure({ document });
     expect(sockets[1]!.options).toMatchObject({ rejectUnauthorized: false });
+  });
+
+  it('uses an explicit webSocketImpl when provided', () => {
+    expect(resolveLegacyWebSocketImpl(FakeSocket as any)).toBe(FakeSocket);
+  });
+
+  it('loads optional peer ws when no webSocketImpl is provided', () => {
+    const impl = resolveLegacyWebSocketImpl();
+    expect(impl).toBe(WebSocket);
+    const exec = buildWSLegacyExecutor('ws://localhost/graphql');
+    expect(typeof exec).toBe('function');
   });
 
   it('ends the iterator when a frame cannot be parsed', async () => {

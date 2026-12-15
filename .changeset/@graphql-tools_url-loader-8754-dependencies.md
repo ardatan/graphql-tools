@@ -1,7 +1,5 @@
 ---
-"@graphql-tools/url-loader": patch
+'@graphql-tools/url-loader': minor
 ---
-dependencies updates:
-  - Updated dependency [`@graphql-tools/executor-graphql-ws@^4.0.3` ↗︎](https://www.npmjs.com/package/@graphql-tools/executor-graphql-ws/v/4.0.3) (from `^4.0.0`, in `dependencies`)
-  - Updated dependency [`@graphql-tools/executor-http@^4.1.0` ↗︎](https://www.npmjs.com/package/@graphql-tools/executor-http/v/4.1.0) (from `^4.0.0`, in `dependencies`)
-  - Updated dependency [`ws@^8.23.2` ↗︎](https://www.npmjs.com/package/ws/v/8.23.2) (from `^8.23.0`, in `dependencies`)
+
+Subscriptions default to `globalThis.WebSocket` instead of `isomorphic-ws` / `ws`. `ws` and `@types/ws` are only kept as devDependencies for tests (`WebSocketServer`, `graphql-ws/use/ws`). Custom `webSocketImpl` still wins when provided. When HTTP `headers` are set on the graphql-ws path and no custom impl is passed, headers are forwarded to `@graphql-tools/executor-graphql-ws` so its upgrade-header wrapper can apply. `LEGACY_WS` still uses `@graphql-tools/executor-legacy-ws`, which optionally loads peer `ws` for Node-specific options. Also bumps `@graphql-tools/executor-graphql-ws` and `@graphql-tools/executor-http`.

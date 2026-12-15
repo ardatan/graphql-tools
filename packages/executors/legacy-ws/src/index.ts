@@ -1,5 +1,4 @@
 import { print } from 'graphql';
-import WebSocket from 'isomorphic-ws';
 import {
   DisposableExecutor,
   ExecutionRequest,
@@ -19,6 +18,29 @@ export enum LEGACY_WS {
   COMPLETE = 'complete',
 }
 
+/**
+ * Minimal WebSocket constructor shape used by the legacy protocol executor.
+ * Compatible with the `ws` package and with user-supplied polyfills.
+ */
+export interface LegacyWebSocket {
+  readyState: number;
+  send(data: string, callback?: (error?: Error) => void): void;
+  terminate(): void;
+  onopen: ((ev?: unknown) => void) | null;
+  onerror: ((ev: { error?: Error } | Event) => void) | null;
+  onclose: ((ev?: unknown) => void) | null;
+  onmessage: ((ev: { data: { toString(encoding?: string): string } | string }) => void) | null;
+}
+
+export interface LegacyWebSocketConstructor {
+  new (
+    url: string,
+    protocols?: string | string[],
+    options?: Record<string, unknown>,
+  ): LegacyWebSocket;
+  readonly OPEN: number;
+}
+
 export interface LegacyWSExecutorOpts {
   connectionParams?: Record<string, unknown> | (() => Record<string, unknown>);
   headers?: Record<string, any>;
@@ -34,11 +56,40 @@ function isConnectionParamsRecord(value: unknown): value is Record<string, unkno
   return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
+const WS_MISSING_ERROR =
+  '@graphql-tools/executor-legacy-ws needs the "ws" package when no webSocketImpl is provided. Install it with `npm install ws`, or pass a WebSocket constructor as the second argument to buildWSLegacyExecutor.';
+
+/**
+ * Resolves the WebSocket implementation for the legacy protocol.
+ * Prefers an explicit constructor; otherwise lazily loads optional peer `ws`.
+ */
+export function resolveLegacyWebSocketImpl(
+  WebSocketImpl?: LegacyWebSocketConstructor | null,
+): LegacyWebSocketConstructor {
+  if (WebSocketImpl != null) {
+    return WebSocketImpl;
+  }
+  try {
+    // Optional peer. Keep the module id a plain string so Node can resolve it,
+    // while bundlers that mark `ws` external still work for browser builds that
+    // always pass webSocketImpl instead.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const loaded = require('ws') as
+      LegacyWebSocketConstructor | { default: LegacyWebSocketConstructor };
+    return typeof loaded === 'function' ? loaded : loaded.default;
+  } catch (error) {
+    const err = new Error(WS_MISSING_ERROR);
+    (err as Error & { cause?: unknown }).cause = error;
+    throw err;
+  }
+}
+
 export function buildWSLegacyExecutor(
   subscriptionsEndpoint: string,
-  WebSocketImpl: typeof WebSocket,
+  WebSocketImpl?: LegacyWebSocketConstructor | null,
   options?: LegacyWSExecutorOpts,
 ): DisposableExecutor {
+  const SocketImpl = resolveLegacyWebSocketImpl(WebSocketImpl);
   const disposers = new Set<() => void>();
   let operationSeq = 0;
 
@@ -71,7 +122,7 @@ export function buildWSLegacyExecutor(
     return observableToAsyncIterable({
       subscribe(observer) {
         let closed = false;
-        const websocket = new WebSocketImpl(subscriptionsEndpoint, 'graphql-ws', {
+        const websocket = new SocketImpl(subscriptionsEndpoint, 'graphql-ws', {
           followRedirects: true,
           headers: options?.headers,
           rejectUnauthorized: options?.rejectUnauthorized ?? true,
@@ -84,7 +135,7 @@ export function buildWSLegacyExecutor(
           }
           closed = true;
           disposers.delete(disposeSocket);
-          if (websocket.readyState === WebSocket.OPEN) {
+          if (websocket.readyState === SocketImpl.OPEN) {
             if (sendStop) {
               websocket.send(
                 JSON.stringify({
@@ -139,7 +190,7 @@ export function buildWSLegacyExecutor(
         };
 
         websocket.onerror = event => {
-          endWithError(event.error);
+          endWithError('error' in event ? event.error : event);
         };
 
         websocket.onclose = () => {
@@ -157,7 +208,8 @@ export function buildWSLegacyExecutor(
           }
           let data: any;
           try {
-            data = JSON.parse(event.data.toString('utf-8'));
+            const raw = typeof event.data === 'string' ? event.data : event.data.toString('utf-8');
+            data = JSON.parse(raw);
           } catch (error) {
             endWithError(error);
             return;
