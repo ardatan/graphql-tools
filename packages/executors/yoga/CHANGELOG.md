@@ -1,5 +1,15 @@
 # @graphql-tools/executor-yoga
 
+## 5.0.5
+
+### Patch Changes
+
+- [#8720](https://github.com/ardatan/graphql-tools/pull/8720) [`82c9540`](https://github.com/ardatan/graphql-tools/commit/82c954053185c970c0e712b854fa9ff092415ab4) Thanks [@dependabot](https://github.com/apps/dependabot)! - dependencies updates:
+    - Updated dependency [`graphql-yoga@^6.1.1` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/6.1.1) (from `^6.1.0`, in `peerDependencies`)
+
+- [#8754](https://github.com/ardatan/graphql-tools/pull/8754) [`e66d9d5`](https://github.com/ardatan/graphql-tools/commit/e66d9d57d3fe32ffc820eee9e2b86a38c2a6e815) Thanks [@dependabot](https://github.com/apps/dependabot)! - dependencies updates:
+    - Updated dependency [`graphql-yoga@^6.2.0` ↗︎](https://www.npmjs.com/package/graphql-yoga/v/6.2.0) (from `^6.1.1`, in `peerDependencies`)
+
 ## 5.0.4
 
 ### Patch Changes
