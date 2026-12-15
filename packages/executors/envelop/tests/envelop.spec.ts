@@ -15,6 +15,13 @@ describe('Envelop', () => {
     }
   `;
   const document = parse(query);
+  // Mock executors skip introspection; capture the plugin's expected warning.
+  const logWarn = jest.fn();
+
+  beforeEach(() => {
+    logWarn.mockClear();
+  });
+
   it('should pass the operation correctly with execute', async () => {
     const executor: Executor = jest.fn().mockImplementation(() => ({
       data: {
@@ -22,7 +29,7 @@ describe('Envelop', () => {
       },
     }));
     const getEnveloped = envelop({
-      plugins: [useExecutor(executor)],
+      plugins: [useExecutor(executor, { logWarn })],
     });
     const context = {};
     const { execute } = getEnveloped(context);
@@ -39,6 +46,8 @@ describe('Envelop', () => {
       document,
       context,
     });
+    expect(logWarn).toHaveBeenCalled();
+    expect(String(logWarn.mock.calls[0]![0])).toContain('Introspection failed');
   });
   it('should pass the operation correctly with subscribe', async () => {
     const executor = jest.fn(async function* (
@@ -53,7 +62,7 @@ describe('Envelop', () => {
       }
     });
     const getEnveloped = envelop({
-      plugins: [useExecutor(executor)],
+      plugins: [useExecutor(executor, { logWarn })],
     });
     const context = {};
     const { subscribe } = getEnveloped(context);
@@ -88,6 +97,7 @@ describe('Envelop', () => {
       stripIgnoredCharacters(query),
     );
     expect(executor.mock.calls[1][0].context).toBe(context);
+    expect(logWarn).toHaveBeenCalled();
   });
   it('should skip validation if schema is not provided', async () => {
     const executor: Executor = jest.fn().mockImplementation(() => {
@@ -98,7 +108,7 @@ describe('Envelop', () => {
       };
     });
     const getEnveloped = envelop({
-      plugins: [useExecutor(executor)],
+      plugins: [useExecutor(executor, { logWarn })],
     });
     const context = {};
     const { validate, execute } = getEnveloped(context);
@@ -117,5 +127,6 @@ describe('Envelop', () => {
       document,
       context,
     });
+    expect(logWarn).toHaveBeenCalled();
   });
 });

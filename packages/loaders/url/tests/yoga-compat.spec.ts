@@ -68,6 +68,7 @@ describe('Yoga Compatibility', () => {
   const sockets = new Set<Socket>();
   beforeAll(async () => {
     const yoga = createYoga({
+      logging: false,
       schema: createSchema({
         typeDefs: /* GraphQL */ `
           ${GraphQLLiveDirectiveSDL}

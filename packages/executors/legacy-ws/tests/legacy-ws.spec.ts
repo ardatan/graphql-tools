@@ -301,7 +301,8 @@ describe('buildWSLegacyExecutor', () => {
       done: false,
       value: { errors: [expect.any(SyntaxError)] },
     });
-    await expect(iterator.next()).resolves.toEqual({ done: true, value: undefined });
+    // Bun's expect().resolves does not unwrap fakePromise from settled next().
+    expect(await iterator.next()).toEqual({ done: true, value: undefined });
     expect(sockets[0]!.closed).toBe(true);
   });
 
