@@ -345,6 +345,23 @@ describe('Schema URL Loader', () => {
     assertNonMaybe(result.document);
     expect(print(result.document)).toBeSimilarGqlDoc(testTypeDefs);
   });
+  it('leaves webSocketImpl unset by default so graphql-ws uses globalThis.WebSocket', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const syncImport = (moduleName: string) => require(moduleName);
+    expect(loader.getWebSocketImpl(syncImport, {})).toBeUndefined();
+  });
+
+  it('honors an explicit webSocketImpl override', () => {
+    class CustomSocket {}
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const syncImport = (moduleName: string) => require(moduleName);
+    expect(
+      loader.getWebSocketImpl(syncImport, {
+        webSocketImpl: CustomSocket as any,
+      }),
+    ).toBe(CustomSocket);
+  });
+
   it('should handle subscriptions - new graphql-ws', async () => {
     const testUrl = 'http://localhost:8081/graphql';
     const [{ schema }] = await loader.load(testUrl, {

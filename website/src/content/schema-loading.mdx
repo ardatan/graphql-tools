@@ -412,6 +412,10 @@ const schema = await loadSchema('http://localhost:3000/graphql', {
 
 <Callout emoji="🪄">This loader supports both browser and node environments.</Callout>
 
+Subscription clients default to `globalThis.WebSocket` (available in modern browsers, Node 22+, and
+Bun). Pass `webSocketImpl` if you need a custom client (for example the `ws` package when you need
+Node-specific upgrade options).
+
 In browser this remote schema can be called using vanilla GraphQL-js and act like a simple GraphQL
 client.
 

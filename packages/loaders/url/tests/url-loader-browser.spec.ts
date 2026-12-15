@@ -36,6 +36,7 @@ describeIf(platform() !== 'win32' && isPuppeteerV25Supported)(
     let page: Page;
     const fakeAsyncIterableReturnDeferred = Promise.withResolvers<void>();
     const yoga = createYoga({
+      logging: false,
       schema: createSchema({
         typeDefs: /* GraphQL */ `
           type Query {

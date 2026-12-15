@@ -1,5 +1,4 @@
 import { buildASTSchema, buildSchema, IntrospectionOptions } from 'graphql';
-import WebSocket from 'isomorphic-ws';
 import { buildGraphQLWSExecutor } from '@graphql-tools/executor-graphql-ws';
 import {
   buildHTTPExecutor,
@@ -71,7 +70,7 @@ export interface LoadFromUrlOptions
   customFetch?: FetchFn | string;
   /**
    * Custom WebSocket implementation used by the loaded schema if subscriptions
-   * are enabled
+   * are enabled. Defaults to `globalThis.WebSocket`.
    */
   webSocketImpl?: typeof WebSocket | string;
   /**
@@ -158,24 +157,28 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
 
   buildWSExecutor(
     subscriptionsEndpoint: string,
-    webSocketImpl: typeof WebSocket,
+    webSocketImpl: typeof WebSocket | undefined,
     connectionParams?: Record<string, unknown> | (() => Record<string, unknown>),
+    headers?: HeadersConfig | (() => HeadersConfig),
   ): Executor {
     const WS_URL = switchProtocols(subscriptionsEndpoint, {
       https: 'wss',
       http: 'ws',
     });
-    const opts = {
+    const resolvedHeaders = typeof headers === 'function' ? headers() : headers;
+    // When the caller did not pass webSocketImpl, omit it so executor-graphql-ws
+    // can use globalThis.WebSocket and its own headers wrapper (same as 4.0.3).
+    return buildGraphQLWSExecutor({
       url: WS_URL,
-      webSocketImpl,
       connectionParams,
-    };
-    return buildGraphQLWSExecutor(opts);
+      ...(resolvedHeaders ? { headers: resolvedHeaders } : {}),
+      ...(webSocketImpl ? { webSocketImpl } : {}),
+    });
   }
 
   buildWSLegacyExecutor(
     subscriptionsEndpoint: string,
-    WebSocketImpl: typeof WebSocket,
+    webSocketImpl: typeof WebSocket | undefined,
     options?: LoadFromUrlOptions,
   ): Executor {
     const WS_URL = switchProtocols(subscriptionsEndpoint, {
@@ -183,7 +186,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
       http: 'ws',
     });
 
-    return buildWSLegacyExecutor(WS_URL, WebSocketImpl, options);
+    return buildWSLegacyExecutor(WS_URL, webSocketImpl, options);
   }
 
   getFetch(
@@ -228,24 +231,26 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
   getWebSocketImpl(
     importFn: AsyncImportFn,
     options?: LoadFromUrlOptions,
-  ): PromiseLike<typeof WebSocket>;
+  ): PromiseLike<typeof WebSocket | undefined>;
 
-  getWebSocketImpl(importFn: SyncImportFn, options?: LoadFromUrlOptions): typeof WebSocket;
+  getWebSocketImpl(
+    importFn: SyncImportFn,
+    options?: LoadFromUrlOptions,
+  ): typeof WebSocket | undefined;
 
   getWebSocketImpl(
     importFn: SyncImportFn | AsyncImportFn,
     options?: LoadFromUrlOptions,
-  ): typeof WebSocket | PromiseLike<typeof WebSocket> {
+  ): typeof WebSocket | undefined | PromiseLike<typeof WebSocket | undefined> {
     if (typeof options?.webSocketImpl === 'string') {
       const [moduleName, webSocketImplName] = options.webSocketImpl.split('#');
       return handleMaybePromise(
         () => importFn(moduleName),
         importedModule => (webSocketImplName ? importedModule[webSocketImplName] : importedModule),
       );
-    } else {
-      const websocketImpl = options?.webSocketImpl || WebSocket;
-      return websocketImpl;
     }
+    // undefined: both graphql-ws and LEGACY_WS use globalThis.WebSocket by default.
+    return options?.webSocketImpl;
   }
 
   buildSubscriptionExecutor(
@@ -291,6 +296,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
                     subscriptionsEndpoint,
                     webSocketImpl,
                     options?.connectionParams,
+                    options?.headers as HeadersConfig | (() => HeadersConfig) | undefined,
                   );
                 }
               },

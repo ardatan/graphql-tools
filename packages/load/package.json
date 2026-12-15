@@ -57,7 +57,7 @@
   },
   "devDependencies": {
     "@graphql-tools/load-files": "^8.0.10",
-    "graphql-tag": "2.12.7",
+    "graphql-tag": "2.13.0",
     "graphql-type-json": "0.3.2"
   },
   "publishConfig": {

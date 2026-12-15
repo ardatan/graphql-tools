@@ -27,6 +27,7 @@ describe('Yoga Plugin', () => {
       fetch: actual.fetch,
     });
     await using proxy = createYoga({
+      logging: false,
       plugins: [useExecutor(executor)],
     });
     const result = await proxy.fetch('http://yoga/graphql', {
