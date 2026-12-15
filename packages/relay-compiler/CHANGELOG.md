@@ -1,5 +1,12 @@
 # @ardatan/relay-compiler
 
+## 13.0.5
+
+### Patch Changes
+
+- [#8751](https://github.com/ardatan/graphql-tools/pull/8751) [`9b6ba33`](https://github.com/ardatan/graphql-tools/commit/9b6ba3385fb275891fe834344f11fe302bc78008) Thanks [@dependabot](https://github.com/apps/dependabot)! - dependencies updates:
+    - Updated dependency [`@babel/runtime@^8.1.7` ↗︎](https://www.npmjs.com/package/@babel/runtime/v/8.1.7) (from `^8.1.0`, in `dependencies`)
+
 ## 13.0.4
 
 ### Patch Changes

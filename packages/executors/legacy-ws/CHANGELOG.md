@@ -1,5 +1,20 @@
 # @graphql-tools/executor-legacy-ws
 
+## 2.1.0
+
+### Minor Changes
+
+- [#8754](https://github.com/ardatan/graphql-tools/pull/8754) [`e66d9d5`](https://github.com/ardatan/graphql-tools/commit/e66d9d57d3fe32ffc820eee9e2b86a38c2a6e815) Thanks [@dependabot](https://github.com/apps/dependabot)! - Subscriptions and the legacy WebSocket executor now default to `globalThis.WebSocket`. `ws` and `isomorphic-ws` are no longer runtime dependencies. Pass `webSocketImpl` when you need a custom client such as `ws` for Node-only upgrade options.
+
+### Patch Changes
+
+- [#8754](https://github.com/ardatan/graphql-tools/pull/8754) [`e66d9d5`](https://github.com/ardatan/graphql-tools/commit/e66d9d57d3fe32ffc820eee9e2b86a38c2a6e815) Thanks [@dependabot](https://github.com/apps/dependabot)! - dependencies updates:
+    - Added dependency [`@graphql-tools/executor-common@^2.1.0` ↗︎](https://www.npmjs.com/package/@graphql-tools/executor-common/v/2.1.0) (to `dependencies`)
+    - Added dependency [`@whatwg-node/promise-helpers@^2.0.2` ↗︎](https://www.npmjs.com/package/@whatwg-node/promise-helpers/v/2.0.2) (to `dependencies`)
+    - Removed dependency [`@types/ws@^8.18.2` ↗︎](https://www.npmjs.com/package/@types/ws/v/8.18.2) (from `dependencies`)
+    - Removed dependency [`isomorphic-ws@^5.0.0` ↗︎](https://www.npmjs.com/package/isomorphic-ws/v/5.0.0) (from `dependencies`)
+    - Removed dependency [`ws@^8.23.0` ↗︎](https://www.npmjs.com/package/ws/v/8.23.0) (from `dependencies`)
+
 ## 2.0.10
 
 ### Patch Changes

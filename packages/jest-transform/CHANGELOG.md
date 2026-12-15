@@ -1,5 +1,13 @@
 # @graphql-tools/jest-transform
 
+## 3.1.1
+
+### Patch Changes
+
+- [#8756](https://github.com/ardatan/graphql-tools/pull/8756) [`156518e`](https://github.com/ardatan/graphql-tools/commit/156518e38c3f8814011bab0ca30956df2eb01b66) Thanks [@ardatan](https://github.com/ardatan)! - Add a `namedExports` option (default `true`) to `@graphql-tools/webpack-loader`. Set it to `false` to emit only the default document and skip the inlined helpers that build named operation exports, which keeps bundle size down when you only import the default. `@graphql-tools/jest-transform` accepts the same option through `globals.graphql`.
+- Updated dependencies [[`156518e`](https://github.com/ardatan/graphql-tools/commit/156518e38c3f8814011bab0ca30956df2eb01b66)]:
+  - @graphql-tools/webpack-loader@8.1.1
+
 ## 3.1.0
 
 ### Minor Changes
