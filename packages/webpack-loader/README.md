@@ -24,6 +24,9 @@ custom scenarios.
   then reads the default export of the imported document.
 - `importHelpers` (_default: `false`_) - `require` `useUnique` from
   `@graphql-tools/webpack-loader-runtime` instead of inlining the helper.
+- `namedExports` (_default: `true`_) - emit a named export for each named operation and fragment,
+  with the helpers that build those documents. Set to `false` to emit only the default document
+  (smaller output when you never import named operations).
 
 ## Importing GraphQL files
 
