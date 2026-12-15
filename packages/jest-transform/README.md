@@ -35,6 +35,8 @@ module.exports = {
 
 - noDescription (_default: false_) - removes descriptions
 - esModule (_default: false_) - uses import and export statements instead of CommonJS
+- namedExports (_default: true_) - same as `@graphql-tools/webpack-loader`; set to `false` to emit
+  only the default document
 
 ```json
 {
