@@ -78,26 +78,44 @@ for (const name of ['tsc', 'tsc.cmd', 'tsc.ps1']) {
   }
 }
 
-const tscRelativeFromBin = path.relative(binDir, tscBinPath);
 try {
+  // Use a small Node launcher with an absolute path to typescript/bin/tsc.
+  // Relative shims like `%~dp0..\typescript\bin\tsc` break under Windows +
+  // Node 24 `npx`: the relative segment is resolved from the repo root and
+  // becomes `D:\a\<owner>\typescript\bin\tsc` (MODULE_NOT_FOUND). Baking the
+  // absolute path at postinstall avoids that. Same launcher works on Linux/macOS
+  // (replaces the previous symlink) and keeps `tsc` on typescript@7 rather than
+  // `@typescript/old`.
+  const launcherPath = path.join(binDir, 'tsc');
+  fs.writeFileSync(
+    launcherPath,
+    `#!/usr/bin/env node
+'use strict';
+const { spawnSync } = require('child_process');
+const result = spawnSync(
+  process.execPath,
+  [${JSON.stringify(tscBinPath)}, ...process.argv.slice(2)],
+  { stdio: 'inherit', windowsHide: true },
+);
+process.exit(result.status === null ? 1 : result.status);
+`,
+  );
+  try {
+    fs.chmodSync(launcherPath, 0o755);
+  } catch {
+    // Windows may not support POSIX modes; tsc.cmd is the entry used there.
+  }
+
   if (process.platform === 'win32') {
-    // Symlinks often fail without elevation on Windows CI; write cmd/ps1 shims
-    // that invoke typescript@7's bin the same way npm would.
-    const tscCmdTarget = tscRelativeFromBin.replace(/\//g, '\\');
+    // Symlinks often fail without elevation on Windows CI.
     fs.writeFileSync(
       path.join(binDir, 'tsc.cmd'),
-      `@ECHO off\r\nnode "%~dp0${tscCmdTarget}" %*\r\n`,
-    );
-    fs.writeFileSync(
-      path.join(binDir, 'tsc'),
-      `#!/bin/sh\nbasedir=$(dirname "$0")\nexec node "$basedir/${tscRelativeFromBin.replace(/\\/g, '/')}" "$@"\n`,
+      `@ECHO off\r\n"${process.execPath}" "%~dp0tsc" %*\r\n`,
     );
     fs.writeFileSync(
       path.join(binDir, 'tsc.ps1'),
-      `#!/usr/bin/env pwsh\n$basedir = Split-Path $MyInvocation.MyCommand.Definition -Parent\n& node "$basedir\\${tscCmdTarget}" $args\nexit $LASTEXITCODE\n`,
+      `#!/usr/bin/env pwsh\n$basedir = Split-Path $MyInvocation.MyCommand.Definition -Parent\n& ${JSON.stringify(process.execPath)} (Join-Path $basedir 'tsc') @args\nexit $LASTEXITCODE\n`,
     );
-  } else {
-    fs.symlinkSync(tscRelativeFromBin, path.join(binDir, 'tsc'));
   }
 } catch {
   // Best-effort on platforms where bin rewriting is restricted.
