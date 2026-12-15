@@ -1,5 +1,8 @@
 ---
-'@graphql-tools/executor-legacy-ws': minor
+"@graphql-tools/executor-legacy-ws": patch
 ---
-
-`ws` is no longer a hard runtime dependency. Prefer passing a `webSocketImpl`, or install optional peer `ws` when you need Node-specific options such as custom upgrade headers and `rejectUnauthorized`. `isomorphic-ws` was removed; Node 22+ and Bun can use `globalThis.WebSocket` for simple clients, while the legacy executor still loads `ws` when no impl is passed and the peer is installed.
+dependencies updates:
+  - Removed dependency [`@types/ws@^8.18.2` ↗︎](https://www.npmjs.com/package/@types/ws/v/8.18.2) (from `dependencies`)
+  - Removed dependency [`isomorphic-ws@^5.0.0` ↗︎](https://www.npmjs.com/package/isomorphic-ws/v/5.0.0) (from `dependencies`)
+  - Removed dependency [`ws@^8.23.0` ↗︎](https://www.npmjs.com/package/ws/v/8.23.0) (from `dependencies`)
+  - Added dependency [`ws@^8.23.2` ↗︎](https://www.npmjs.com/package/ws/v/8.23.2) (to `peerDependencies`)
