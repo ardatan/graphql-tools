@@ -80,9 +80,7 @@ export interface LoadFromUrlOptions
   customFetch?: FetchFn | string;
   /**
    * Custom WebSocket implementation used by the loaded schema if subscriptions
-   * are enabled. Defaults to `globalThis.WebSocket`. For `LEGACY_WS`, when this
-   * is omitted the optional `ws` peer of `@graphql-tools/executor-legacy-ws` is
-   * loaded so Node-specific options (headers, rejectUnauthorized) still work.
+   * are enabled. Defaults to `globalThis.WebSocket`.
    */
   webSocketImpl?: WebSocketImpl | string;
   /**
@@ -262,8 +260,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
         importedModule => (webSocketImplName ? importedModule[webSocketImplName] : importedModule),
       );
     }
-    // undefined: graphql-ws uses globalThis.WebSocket (and headers wrapping);
-    // LEGACY_WS lazily loads optional peer `ws` inside executor-legacy-ws.
+    // undefined: both graphql-ws and LEGACY_WS use globalThis.WebSocket by default.
     return options?.webSocketImpl;
   }
 

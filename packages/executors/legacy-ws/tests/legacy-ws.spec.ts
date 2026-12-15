@@ -1,5 +1,4 @@
 import { parse } from 'graphql';
-import WebSocket from 'ws';
 import {
   buildWSLegacyExecutor,
   LEGACY_WS,
@@ -294,9 +293,9 @@ describe('buildWSLegacyExecutor', () => {
     expect(resolveLegacyWebSocketImpl(FakeSocket as any)).toBe(FakeSocket);
   });
 
-  it('loads optional peer ws when no webSocketImpl is provided', () => {
+  it('defaults to globalThis.WebSocket when no webSocketImpl is provided', () => {
     const impl = resolveLegacyWebSocketImpl();
-    expect(impl).toBe(WebSocket);
+    expect(impl).toBe(globalThis.WebSocket);
     const exec = buildWSLegacyExecutor('ws://localhost/graphql');
     expect(typeof exec).toBe('function');
   });

@@ -48,21 +48,11 @@
   },
   "typings": "dist/typings/index.d.ts",
   "peerDependencies": {
-    "graphql": "^16.0.0 || ^17.0.0",
-    "ws": "^8.23.2"
-  },
-  "peerDependenciesMeta": {
-    "ws": {
-      "optional": true
-    }
+    "graphql": "^16.0.0 || ^17.0.0"
   },
   "dependencies": {
     "@graphql-tools/utils": "^13.2.3",
     "tslib": "^2.4.0"
-  },
-  "devDependencies": {
-    "@types/ws": "^8.18.2",
-    "ws": "^8.23.2"
   },
   "publishConfig": {
     "directory": "dist",

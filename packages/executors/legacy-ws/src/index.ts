@@ -20,12 +20,14 @@ export enum LEGACY_WS {
 
 /**
  * Minimal WebSocket constructor shape used by the legacy protocol executor.
- * Compatible with the `ws` package and with user-supplied polyfills.
+ * Compatible with `globalThis.WebSocket`, the `ws` package, and user polyfills.
  */
 export interface LegacyWebSocket {
   readyState: number;
   send(data: string, callback?: (error?: Error) => void): void;
-  terminate(): void;
+  /** Present on `ws`; standard WebSocket uses `close` instead. */
+  terminate?(): void;
+  close?(code?: number, reason?: string): void;
   onopen: ((ev?: unknown) => void) | null;
   onerror: ((ev: { error?: Error } | Event) => void) | null;
   onclose: ((ev?: unknown) => void) | null;
@@ -57,11 +59,11 @@ function isConnectionParamsRecord(value: unknown): value is Record<string, unkno
 }
 
 const WS_MISSING_ERROR =
-  '@graphql-tools/executor-legacy-ws needs the "ws" package when no webSocketImpl is provided. Install it with `npm install ws`, or pass a WebSocket constructor as the second argument to buildWSLegacyExecutor.';
+  '@graphql-tools/executor-legacy-ws needs a WebSocket implementation. Pass webSocketImpl, or run on a runtime with globalThis.WebSocket (Node 22+, Bun, browsers).';
 
 /**
  * Resolves the WebSocket implementation for the legacy protocol.
- * Prefers an explicit constructor; otherwise lazily loads optional peer `ws`.
+ * Prefers an explicit constructor; otherwise uses `globalThis.WebSocket`.
  */
 export function resolveLegacyWebSocketImpl(
   WebSocketImpl?: LegacyWebSocketConstructor | null,
@@ -69,19 +71,19 @@ export function resolveLegacyWebSocketImpl(
   if (WebSocketImpl != null) {
     return WebSocketImpl;
   }
-  try {
-    // Optional peer. Keep the module id a plain string so Node can resolve it,
-    // while bundlers that mark `ws` external still work for browser builds that
-    // always pass webSocketImpl instead.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const loaded = require('ws') as
-      LegacyWebSocketConstructor | { default: LegacyWebSocketConstructor };
-    return typeof loaded === 'function' ? loaded : loaded.default;
-  } catch (error) {
-    const err = new Error(WS_MISSING_ERROR);
-    (err as Error & { cause?: unknown }).cause = error;
-    throw err;
+  const NativeWebSocket = globalThis.WebSocket as LegacyWebSocketConstructor | undefined;
+  if (NativeWebSocket == null) {
+    throw new Error(WS_MISSING_ERROR);
   }
+  return NativeWebSocket;
+}
+
+function forceCloseSocket(websocket: LegacyWebSocket) {
+  if (typeof websocket.terminate === 'function') {
+    websocket.terminate();
+    return;
+  }
+  websocket.close?.();
 }
 
 export function buildWSLegacyExecutor(
@@ -150,7 +152,7 @@ export function buildWSLegacyExecutor(
               }),
             );
           }
-          websocket.terminate();
+          forceCloseSocket(websocket);
         }
 
         function endWithError(err: unknown) {
