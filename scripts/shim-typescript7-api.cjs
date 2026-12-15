@@ -80,11 +80,14 @@ for (const name of ['tsc', 'tsc.cmd', 'tsc.ps1']) {
 
 try {
   // Use a small Node launcher with an absolute path to typescript/bin/tsc.
-  // Relative shims like `%~dp0..\typescript\bin\tsc` break under Windows +
-  // Node 24 `npx`: the relative segment is resolved from the repo root and
-  // becomes `D:\a\<owner>\typescript\bin\tsc` (MODULE_NOT_FOUND). Baking the
-  // absolute path at postinstall avoids that. Same launcher works on Linux/macOS
-  // (replaces the previous symlink) and keeps `tsc` on typescript@7 rather than
+  // Relative shims break under Windows + Node 24 `npx`:
+  // - `%~dp0..\typescript\bin\tsc` was resolved from the repo root
+  //   (`D:\a\<owner>\typescript\bin\tsc`).
+  // - `"%~dp0tsc"` then failed when `%~dp0` was empty, becoming repo-root
+  //   `\tsc` (`D:\a\<owner>\<repo>\tsc`).
+  // Bake absolute paths at postinstall for the launcher and the Windows
+  // cmd/ps1 wrappers. Same launcher works on Linux/macOS (replaces the
+  // previous symlink) and keeps `tsc` on typescript@7 rather than
   // `@typescript/old`.
   const launcherPath = path.join(binDir, 'tsc');
   fs.writeFileSync(
@@ -107,14 +110,16 @@ process.exit(result.status === null ? 1 : result.status);
   }
 
   if (process.platform === 'win32') {
-    // Symlinks often fail without elevation on Windows CI.
+    // Symlinks often fail without elevation on Windows CI. Never rely on
+    // %~dp0 / $basedir for the script path: Node 24 npx can leave them unset
+    // or re-parse the cmd and resolve a relative target from the repo root.
     fs.writeFileSync(
       path.join(binDir, 'tsc.cmd'),
-      `@ECHO off\r\n"${process.execPath}" "%~dp0tsc" %*\r\n`,
+      `@ECHO off\r\n"${process.execPath}" "${tscBinPath}" %*\r\n`,
     );
     fs.writeFileSync(
       path.join(binDir, 'tsc.ps1'),
-      `#!/usr/bin/env pwsh\n$basedir = Split-Path $MyInvocation.MyCommand.Definition -Parent\n& ${JSON.stringify(process.execPath)} (Join-Path $basedir 'tsc') @args\nexit $LASTEXITCODE\n`,
+      `#!/usr/bin/env pwsh\n& ${JSON.stringify(process.execPath)} ${JSON.stringify(tscBinPath)} @args\nexit $LASTEXITCODE\n`,
     );
   }
 } catch {
