@@ -154,6 +154,14 @@ describe('Schema URL Loader', () => {
       expect(headers.get('auth')).toBe('1');
     });
 
+    it('calls a default headers function once per request', async () => {
+      const headersFn = jest.fn(() => ({ 'user-agent': 'my-tool/1.0.0' }));
+      const defaultsLoader = new UrlLoader({ headers: headersFn });
+      await defaultsLoader.load(testUrl, { customFetch });
+      expect(headersFn).toHaveBeenCalledTimes(1);
+      expect(headers.get('user-agent')).toBe('my-tool/1.0.0');
+    });
+
     it('keeps default headers when loadSchema is given headers per pointer', async () => {
       await loadSchema(
         { [testUrl]: { headers: { auth: '1' } } },

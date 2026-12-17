@@ -376,7 +376,26 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
     importFn: AsyncImportFn | SyncImportFn,
     options?: Omit<LoadFromUrlOptions, 'endpoint'>,
   ): Executor {
-    options = this.getMergedOptions(options);
+    return this.createExecutor(endpoint, importFn, this.getMergedOptions(options));
+  }
+
+  private createExecutor(
+    endpoint: string,
+    importFn: AsyncImportFn,
+    options?: Omit<LoadFromUrlOptions, 'endpoint'>,
+  ): AsyncExecutor;
+
+  private createExecutor(
+    endpoint: string,
+    importFn: SyncImportFn,
+    options?: Omit<LoadFromUrlOptions, 'endpoint'>,
+  ): SyncExecutor;
+
+  private createExecutor(
+    endpoint: string,
+    importFn: AsyncImportFn | SyncImportFn,
+    options?: Omit<LoadFromUrlOptions, 'endpoint'>,
+  ): Executor {
     let fetch$: MaybePromise<ReturnType<typeof this.getFetch>> | undefined;
     const getHttpExecutor = () => {
       return handleMaybePromise(
@@ -478,7 +497,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
             ? buildSchema(source.rawSDL, options)
             : undefined);
     } else {
-      executor = this.getExecutorAsync(pointer, options);
+      executor = this.createExecutor(pointer, asyncImport, options);
       source.schema = await schemaFromExecutor(executor, {}, options);
     }
 
@@ -487,7 +506,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
     }
 
     if (options?.endpoint) {
-      executor = this.getExecutorAsync(options.endpoint, options);
+      executor = this.createExecutor(options.endpoint, asyncImport, options);
     }
 
     if (executor) {
@@ -525,7 +544,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
             ? buildSchema(source.rawSDL, options)
             : undefined);
     } else {
-      executor = this.getExecutorSync(pointer, options);
+      executor = this.createExecutor(pointer, syncImport, options);
       source.schema = schemaFromExecutor(executor, {}, options);
     }
 
@@ -534,7 +553,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
     }
 
     if (options?.endpoint) {
-      executor = this.getExecutorSync(options.endpoint, options);
+      executor = this.createExecutor(options.endpoint, syncImport, options);
     }
 
     if (executor) {
