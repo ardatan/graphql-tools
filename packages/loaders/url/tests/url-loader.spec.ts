@@ -121,6 +121,61 @@ describe('Schema URL Loader', () => {
     expect(headers['auth']).toContain(`1`);
   });
 
+  describe('default options', () => {
+    let headers: Headers;
+    const customFetch: AsyncFetchFn = async (_, opts) => {
+      headers = new Headers(opts?.headers);
+      return new Response(JSON.stringify({ data: introspectionFromSchema(testSchema) }));
+    };
+
+    it('sends default headers', async () => {
+      const defaultsLoader = new UrlLoader({ headers: { 'user-agent': 'my-tool/1.0.0' } });
+      await defaultsLoader.load(testUrl, { customFetch });
+      expect(headers.get('user-agent')).toBe('my-tool/1.0.0');
+    });
+
+    it('merges default headers with headers of the pointer', async () => {
+      const defaultsLoader = new UrlLoader({
+        headers: { 'User-Agent': 'my-tool/1.0.0', 'x-default': 'default' },
+      });
+      await defaultsLoader.load(testUrl, {
+        customFetch,
+        headers: { 'user-agent': 'custom', auth: '1' },
+      });
+      expect(headers.get('user-agent')).toBe('custom');
+      expect(headers.get('x-default')).toBe('default');
+      expect(headers.get('auth')).toBe('1');
+    });
+
+    it('merges headers given as functions', async () => {
+      const defaultsLoader = new UrlLoader({ headers: () => ({ 'user-agent': 'my-tool/1.0.0' }) });
+      await defaultsLoader.load(testUrl, { customFetch, headers: () => ({ auth: '1' }) });
+      expect(headers.get('user-agent')).toBe('my-tool/1.0.0');
+      expect(headers.get('auth')).toBe('1');
+    });
+
+    it('keeps default headers when loadSchema is given headers per pointer', async () => {
+      await loadSchema(
+        { [testUrl]: { headers: { auth: '1' } } },
+        {
+          loaders: [new UrlLoader({ headers: { 'user-agent': 'my-tool/1.0.0' } })],
+          customFetch,
+        },
+      );
+      expect(headers.get('user-agent')).toBe('my-tool/1.0.0');
+      expect(headers.get('auth')).toBe('1');
+    });
+
+    it('uses default options in executors', async () => {
+      const defaultsLoader = new UrlLoader({
+        customFetch,
+        headers: { 'user-agent': 'my-tool/1.0.0' },
+      });
+      await defaultsLoader.getExecutorAsync(testUrl)({ document: parse('{ __typename }') });
+      expect(headers.get('user-agent')).toBe('my-tool/1.0.0');
+    });
+  });
+
   it('Should utilize extra introspection options', async () => {
     const introspectionOptions = {
       descriptions: false,

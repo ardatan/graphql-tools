@@ -37,6 +37,36 @@ const syncImport: SyncImportFn = (moduleName: string) => require(`${moduleName}`
 
 type HeadersConfig = Record<string, string>;
 
+type HeadersOption = LoadFromUrlOptions['headers'];
+
+function mergeHeaderObjects(defaults: HeadersConfig, headers: HeadersConfig): HeadersConfig {
+  const names = new Set(Object.keys(headers).map(name => name.toLowerCase()));
+  const merged: HeadersConfig = {};
+  for (const [name, value] of Object.entries(defaults)) {
+    if (!names.has(name.toLowerCase())) {
+      merged[name] = value;
+    }
+  }
+  return { ...merged, ...headers };
+}
+
+function mergeHeaders(defaults: HeadersOption, headers: HeadersOption): HeadersOption {
+  if (!defaults) {
+    return headers;
+  }
+  if (!headers) {
+    return defaults;
+  }
+  if (typeof defaults === 'function' || typeof headers === 'function') {
+    return executorRequest =>
+      mergeHeaderObjects(
+        typeof defaults === 'function' ? defaults(executorRequest) : defaults,
+        typeof headers === 'function' ? headers(executorRequest) : headers,
+      );
+  }
+  return mergeHeaderObjects(defaults, headers);
+}
+
 interface ExecutionExtensions {
   headers?: HeadersConfig;
   endpoint?: string;
@@ -124,8 +154,31 @@ function isCompatibleUri(uri: string): boolean {
  *   ]
  * });
  * ```
+ *
+ * Options passed to the constructor are used as defaults for every pointer.
+ * Their `headers` are merged with the per-pointer `headers`, which win when
+ * the same header name is given in both (case-insensitive).
+ *
+ * ```
+ * new UrlLoader({ headers: { 'user-agent': 'my-tool/1.0.0' } })
+ * ```
  */
 export class UrlLoader implements Loader<LoadFromUrlOptions> {
+  constructor(private defaultOptions?: LoadFromUrlOptions) {}
+
+  private getMergedOptions<TOptions extends LoadFromUrlOptions | undefined>(
+    options: TOptions,
+  ): TOptions | LoadFromUrlOptions {
+    if (!this.defaultOptions) {
+      return options;
+    }
+    return {
+      ...this.defaultOptions,
+      ...options,
+      headers: mergeHeaders(this.defaultOptions.headers, options?.headers),
+    };
+  }
+
   buildHTTPExecutor(
     endpoint: string,
     fetchFn: SyncFetchFn,
@@ -323,6 +376,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
     importFn: AsyncImportFn | SyncImportFn,
     options?: Omit<LoadFromUrlOptions, 'endpoint'>,
   ): Executor {
+    options = this.getMergedOptions(options);
     let fetch$: MaybePromise<ReturnType<typeof this.getFetch>> | undefined;
     const getHttpExecutor = () => {
       return handleMaybePromise(
@@ -405,6 +459,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
     if (!isCompatibleUri(pointer)) {
       return [];
     }
+    options = this.getMergedOptions(options);
     let source: Source = {
       location: pointer,
     };
@@ -450,6 +505,7 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
     if (!isCompatibleUri(pointer)) {
       return [];
     }
+    options = this.getMergedOptions(options);
 
     let source: Source = {
       location: pointer,
