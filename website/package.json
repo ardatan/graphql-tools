@@ -28,7 +28,7 @@
     "postcss-import": "17.0.1",
     "postcss-lightningcss": "1.1.2",
     "tailwindcss": "3.4.19",
-    "typescript": "7.1.1-rc",
+    "typescript": "7.1.2",
     "wrangler": "4.173.1"
   }
 }
