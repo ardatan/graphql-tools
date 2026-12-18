@@ -13,7 +13,7 @@ import { useServer } from 'graphql-ws/use/ws';
 import { SubscriptionServer } from 'subscriptions-transport-ws';
 import { WebSocketServer } from 'ws';
 import { execute, isIncrementalResult, subscribe } from '@graphql-tools/executor';
-import type { AsyncFetchFn } from '@graphql-tools/executor-http';
+import type { AsyncFetchFn, SyncFetchFn, SyncResponse } from '@graphql-tools/executor-http';
 import { loadSchema } from '@graphql-tools/load';
 import { ExecutionResult, printSchemaWithDirectives } from '@graphql-tools/utils';
 import { Headers, Response } from '@whatwg-node/fetch';
@@ -119,6 +119,96 @@ describe('Schema URL Loader', () => {
       Array.isArray(headers['accept']) ? headers['accept'].join(',') : headers['accept'],
     ).toContain(`application/json`);
     expect(headers['auth']).toContain(`1`);
+  });
+
+  describe('default options', () => {
+    let headers: Headers;
+    const customFetch: AsyncFetchFn = async (_, opts) => {
+      headers = new Headers(opts?.headers);
+      return new Response(JSON.stringify({ data: introspectionFromSchema(testSchema) }));
+    };
+
+    it('sends default headers', async () => {
+      const defaultsLoader = new UrlLoader({ headers: { 'user-agent': 'my-tool/1.0.0' } });
+      await defaultsLoader.load(testUrl, { customFetch });
+      expect(headers.get('user-agent')).toBe('my-tool/1.0.0');
+    });
+
+    it('merges default headers with headers of the pointer', async () => {
+      const defaultsLoader = new UrlLoader({
+        headers: { 'User-Agent': 'my-tool/1.0.0', 'x-default': 'default' },
+      });
+      await defaultsLoader.load(testUrl, {
+        customFetch,
+        headers: { 'user-agent': 'custom', auth: '1' },
+      });
+      expect(headers.get('user-agent')).toBe('custom');
+      expect(headers.get('x-default')).toBe('default');
+      expect(headers.get('auth')).toBe('1');
+    });
+
+    it('merges headers given as functions', async () => {
+      const defaultsLoader = new UrlLoader({ headers: () => ({ 'user-agent': 'my-tool/1.0.0' }) });
+      await defaultsLoader.load(testUrl, { customFetch, headers: () => ({ auth: '1' }) });
+      expect(headers.get('user-agent')).toBe('my-tool/1.0.0');
+      expect(headers.get('auth')).toBe('1');
+    });
+
+    it('calls a default headers function once per request', async () => {
+      const headersFn = jest.fn(() => ({ 'user-agent': 'my-tool/1.0.0' }));
+      const defaultsLoader = new UrlLoader({ headers: headersFn });
+      await defaultsLoader.load(testUrl, { customFetch });
+      expect(headersFn).toHaveBeenCalledTimes(1);
+      expect(headers.get('user-agent')).toBe('my-tool/1.0.0');
+    });
+
+    it('keeps default headers when loadSchema is given headers per pointer', async () => {
+      await loadSchema(
+        { [testUrl]: { headers: { auth: '1' } } },
+        {
+          loaders: [new UrlLoader({ headers: { 'user-agent': 'my-tool/1.0.0' } })],
+          customFetch,
+        },
+      );
+      expect(headers.get('user-agent')).toBe('my-tool/1.0.0');
+      expect(headers.get('auth')).toBe('1');
+    });
+
+    it('uses default options in executors', async () => {
+      const defaultsLoader = new UrlLoader({
+        customFetch,
+        headers: { 'user-agent': 'my-tool/1.0.0' },
+      });
+      await defaultsLoader.getExecutorAsync(testUrl)({ document: parse('{ __typename }') });
+      expect(headers.get('user-agent')).toBe('my-tool/1.0.0');
+    });
+
+    it('uses the endpoint given to the executor getters over a default endpoint', async () => {
+      const urls: string[] = [];
+      const asyncFetch: AsyncFetchFn = async url => {
+        urls.push(url);
+        return new Response(JSON.stringify({ data: { __typename: 'Query' } }));
+      };
+      const syncFetch: SyncFetchFn = url => {
+        urls.push(url);
+        const body = JSON.stringify({ data: { __typename: 'Query' } });
+        return {
+          status: 200,
+          headers: new Headers({ 'content-type': 'application/json' }),
+          json: () => JSON.parse(body),
+          text: () => body,
+        } as SyncResponse;
+      };
+      const document = parse('{ __typename }');
+      const otherUrl = 'http://localhost:3000/other';
+      await new UrlLoader({ endpoint: otherUrl, customFetch: asyncFetch }).getExecutorAsync(
+        testUrl,
+      )({ document });
+      new UrlLoader({ endpoint: otherUrl, customFetch: syncFetch }).getExecutorSync(testUrl)({
+        document,
+      });
+      expect(urls).toEqual([testUrl, testUrl]);
+    });
   });
 
   it('Should utilize extra introspection options', async () => {
