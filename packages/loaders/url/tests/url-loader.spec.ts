@@ -13,7 +13,7 @@ import { useServer } from 'graphql-ws/use/ws';
 import { SubscriptionServer } from 'subscriptions-transport-ws';
 import { WebSocketServer } from 'ws';
 import { execute, isIncrementalResult, subscribe } from '@graphql-tools/executor';
-import type { AsyncFetchFn } from '@graphql-tools/executor-http';
+import type { AsyncFetchFn, SyncFetchFn, SyncResponse } from '@graphql-tools/executor-http';
 import { loadSchema } from '@graphql-tools/load';
 import { ExecutionResult, printSchemaWithDirectives } from '@graphql-tools/utils';
 import { Headers, Response } from '@whatwg-node/fetch';
@@ -181,6 +181,33 @@ describe('Schema URL Loader', () => {
       });
       await defaultsLoader.getExecutorAsync(testUrl)({ document: parse('{ __typename }') });
       expect(headers.get('user-agent')).toBe('my-tool/1.0.0');
+    });
+
+    it('uses the endpoint given to the executor getters over a default endpoint', async () => {
+      const urls: string[] = [];
+      const asyncFetch: AsyncFetchFn = async url => {
+        urls.push(url);
+        return new Response(JSON.stringify({ data: { __typename: 'Query' } }));
+      };
+      const syncFetch: SyncFetchFn = url => {
+        urls.push(url);
+        const body = JSON.stringify({ data: { __typename: 'Query' } });
+        return {
+          status: 200,
+          headers: new Headers({ 'content-type': 'application/json' }),
+          json: () => JSON.parse(body),
+          text: () => body,
+        } as SyncResponse;
+      };
+      const document = parse('{ __typename }');
+      const otherUrl = 'http://localhost:3000/other';
+      await new UrlLoader({ endpoint: otherUrl, customFetch: asyncFetch }).getExecutorAsync(
+        testUrl,
+      )({ document });
+      new UrlLoader({ endpoint: otherUrl, customFetch: syncFetch }).getExecutorSync(testUrl)({
+        document,
+      });
+      expect(urls).toEqual([testUrl, testUrl]);
     });
   });
 

@@ -376,7 +376,9 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
     importFn: AsyncImportFn | SyncImportFn,
     options?: Omit<LoadFromUrlOptions, 'endpoint'>,
   ): Executor {
-    return this.createExecutor(endpoint, importFn, this.getMergedOptions(options));
+    const { endpoint: _defaultEndpoint, ...mergedOptions }: LoadFromUrlOptions =
+      this.getMergedOptions(options) ?? {};
+    return this.createExecutor(endpoint, importFn, mergedOptions);
   }
 
   private createExecutor(
