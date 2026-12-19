@@ -406,6 +406,24 @@ describe('Resolvers composition', () => {
     expect(functionsCalled).not.toContain('parseLiteral');
   });
 
+  it('matches brace globs in both resolver types and fields', () => {
+    const resolvers = {
+      Query: { foo: () => 'foo', bar: () => 'bar', other: () => 'other' },
+      Mutation: { foo: () => 'foo' },
+      Subscription: { foo: () => 'foo' },
+    };
+    const composed = composeResolvers(resolvers, {
+      '{Query,Mutation}.{foo, bar}': next => (root, args, context, info) =>
+        `wrapped ${next(root, args, context, info)}`,
+    });
+
+    expect(composed.Query.foo()).toBe('wrapped foo');
+    expect(composed.Query.bar()).toBe('wrapped bar');
+    expect(composed.Query.other()).toBe('other');
+    expect(composed.Mutation.foo()).toBe('wrapped foo');
+    expect(composed.Subscription.foo()).toBe('foo');
+  });
+
   it('should support glob pattern for fields - Query.{foo, bar}', async () => {
     const resolvers = {
       Query: {
