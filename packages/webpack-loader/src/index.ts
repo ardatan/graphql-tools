@@ -161,7 +161,7 @@ interface Options {
   noDescription?: boolean;
   /**
    * Strip empty `arguments`, `directives`, and `variableDefinitions` from SDL
-   * documents. Has no effect on operations or fragments. Defaults to `false`.
+   * documents, operations, and fragments. Defaults to `false`.
    */
   noEmptyNodes?: boolean;
   /**
@@ -356,14 +356,14 @@ function emitLoaderCode(
 
   const optimizers: DocumentOptimizer[] = [];
 
-  if (options.noDescription) {
+  if (options.noDescription && isSDL(doc)) {
     optimizers.push(removeDescriptions);
   }
   if (options.noEmptyNodes) {
     optimizers.push(removeEmptyNodes);
   }
 
-  if (optimizers.length > 0 && isSDL(doc)) {
+  if (optimizers.length > 0) {
     doc = optimizeDocumentNode(doc, optimizers);
   }
 

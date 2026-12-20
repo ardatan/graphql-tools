@@ -1,5 +1,6 @@
 import path from 'path';
 import { parse, print } from 'graphql';
+import { removeEmptyNodes } from '@graphql-tools/optimize';
 import { uniqueCode } from '@graphql-tools/webpack-loader-runtime';
 import { testIf } from '../../testing/utils';
 import loader from '../src/index.js';
@@ -25,6 +26,73 @@ function evaluateLoader(
   new Function('module', 'exports', 'require', code)(module, module.exports, requireImpl);
   return module.exports;
 }
+
+test('noEmptyNodes strips empty arrays from operations and fragments', () => {
+  const docStr = /* GraphQL */ `
+    query Foo {
+      foo {
+        bar
+      }
+    }
+    fragment BarFields on Bar {
+      id
+    }
+  `;
+  const parsed = parse(docStr, { noLocation: true });
+  const optimized = removeEmptyNodes(parsed);
+
+  expect(useLoader(docStr, {})).toContain(`var doc = ${JSON.stringify(parsed)};`);
+  expect(useLoader(docStr, { noEmptyNodes: true })).toContain(
+    `var doc = ${JSON.stringify(optimized)};`,
+  );
+
+  const optimizedJson = JSON.stringify(optimized);
+  expect(optimizedJson).not.toContain('"arguments":[]');
+  expect(optimizedJson).not.toContain('"directives":[]');
+  expect(optimizedJson).not.toContain('"variableDefinitions":[]');
+
+  const exported = evaluateLoader(docStr, { noEmptyNodes: true });
+  expect(print(exported)).toBe(print(parsed));
+});
+
+test('noEmptyNodes still strips empty arrays from SDL', () => {
+  const docStr = /* GraphQL */ `
+    type Foo {
+      bar: String
+    }
+  `;
+  const optimized = removeEmptyNodes(parse(docStr, { noLocation: true }));
+  expect(useLoader(docStr, { noEmptyNodes: true })).toContain(
+    `var doc = ${JSON.stringify(optimized)};`,
+  );
+  expect(JSON.stringify(optimized)).not.toContain('"arguments":[]');
+  expect(JSON.stringify(optimized)).not.toContain('"directives":[]');
+});
+
+test('noDescription stays SDL-only when noEmptyNodes is set', () => {
+  const sdl = /* GraphQL */ `
+    """
+    A type
+    """
+    type Foo {
+      bar: String
+    }
+  `;
+  const sdlCode = useLoader(sdl, { noDescription: true, noEmptyNodes: true });
+  expect(sdlCode).not.toContain('"description"');
+
+  const operation = /* GraphQL */ `
+    """
+    An operation
+    """
+    query Foo {
+      foo
+    }
+  `;
+  const operationDoc = removeEmptyNodes(parse(operation, { noLocation: true }));
+  const operationCode = useLoader(operation, { noDescription: true, noEmptyNodes: true });
+  expect(operationCode).toContain(`var doc = ${JSON.stringify(operationDoc)};`);
+});
 
 testIf(!globalThis.Bun)('basic query', () => {
   const docStr = /* GraphQL */ `
