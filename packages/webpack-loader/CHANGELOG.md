@@ -1,5 +1,11 @@
 # @graphql-tools/webpack-loader
 
+## 8.1.2
+
+### Patch Changes
+
+- [#8769](https://github.com/ardatan/graphql-tools/pull/8769) [`4ea9195`](https://github.com/ardatan/graphql-tools/commit/4ea919572f51c70b881b93411032caa1d92efee0) Thanks [@ardatan](https://github.com/ardatan)! - Apply `noEmptyNodes` to operations and fragments as well as SDL documents. Empty `arguments`, `directives`, and `variableDefinitions` are stripped from the emitted AST when the option is set. The default stays `false`.
+
 ## 8.1.1
 
 ### Patch Changes

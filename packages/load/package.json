@@ -1,6 +1,6 @@
 {
   "name": "@graphql-tools/load",
-  "version": "9.1.4",
+  "version": "9.1.5",
   "type": "module",
   "description": "A set of utils for faster development of GraphQL tools",
   "repository": {
@@ -51,12 +51,12 @@
     "graphql": "^16.0.0 || ^17.0.0"
   },
   "dependencies": {
-    "@graphql-tools/schema": "^11.0.10",
-    "@graphql-tools/utils": "^13.2.3",
+    "@graphql-tools/schema": "^11.0.11",
+    "@graphql-tools/utils": "^13.2.4",
     "tslib": "^2.4.0"
   },
   "devDependencies": {
-    "@graphql-tools/load-files": "^8.0.10",
+    "@graphql-tools/load-files": "^8.0.11",
     "graphql-tag": "2.13.0",
     "graphql-type-json": "0.3.2"
   },

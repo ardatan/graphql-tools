@@ -1,5 +1,13 @@
 # @graphql-tools/mock
 
+## 10.1.6
+
+### Patch Changes
+
+- Updated dependencies [[`6fe72ed`](https://github.com/ardatan/graphql-tools/commit/6fe72ed5bdfa751304ecaa7684ef400c78c15043)]:
+  - @graphql-tools/utils@13.2.4
+  - @graphql-tools/schema@11.0.11
+
 ## 10.1.5
 
 ### Patch Changes

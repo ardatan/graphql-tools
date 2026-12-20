@@ -1,5 +1,11 @@
 # @graphql-tools/utils
 
+## 13.2.4
+
+### Patch Changes
+
+- [#8668](https://github.com/ardatan/graphql-tools/pull/8668) [`6fe72ed`](https://github.com/ardatan/graphql-tools/commit/6fe72ed5bdfa751304ecaa7684ef400c78c15043) Thanks [@abu-tahir-0](https://github.com/abu-tahir-0)! - Fix `mergeDeep` misclassifying mixed sources after arrays with different lengths
+
 ## 13.2.3
 
 ### Patch Changes
