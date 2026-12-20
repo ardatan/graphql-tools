@@ -1,5 +1,12 @@
 # @graphql-tools/jest-transform
 
+## 3.1.2
+
+### Patch Changes
+
+- Updated dependencies [[`4ea9195`](https://github.com/ardatan/graphql-tools/commit/4ea919572f51c70b881b93411032caa1d92efee0)]:
+  - @graphql-tools/webpack-loader@8.1.2
+
 ## 3.1.1
 
 ### Patch Changes

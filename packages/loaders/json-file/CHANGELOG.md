@@ -1,5 +1,13 @@
 # @graphql-tools/json-file-loader
 
+## 9.0.11
+
+### Patch Changes
+
+- Updated dependencies [[`6fe72ed`](https://github.com/ardatan/graphql-tools/commit/6fe72ed5bdfa751304ecaa7684ef400c78c15043)]:
+  - @graphql-tools/utils@13.2.4
+  - @graphql-tools/load-files@8.0.11
+
 ## 9.0.10
 
 ### Patch Changes

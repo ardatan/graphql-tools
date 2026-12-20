@@ -1,5 +1,22 @@
 # @graphql-tools/url-loader
 
+## 10.2.0
+
+### Minor Changes
+
+- [#8762](https://github.com/ardatan/graphql-tools/pull/8762) [`5ce2521`](https://github.com/ardatan/graphql-tools/commit/5ce2521c8fab4f93b8d441f818f9197b2943d803) Thanks [@nomadical](https://github.com/nomadical)! - `UrlLoader` accepts default options in its constructor. Their `headers` are merged with the headers
+  of each pointer, which win when the same header name is given in both (case-insensitive).
+  
+  ```ts
+  new UrlLoader({ headers: { 'user-agent': 'my-tool/1.0.0' } })
+  ```
+
+### Patch Changes
+
+- Updated dependencies [[`6fe72ed`](https://github.com/ardatan/graphql-tools/commit/6fe72ed5bdfa751304ecaa7684ef400c78c15043)]:
+  - @graphql-tools/utils@13.2.4
+  - @graphql-tools/executor-legacy-ws@2.1.1
+
 ## 10.1.0
 
 ### Minor Changes

@@ -1,5 +1,13 @@
 # @graphql-tools/relay-operation-optimizer
 
+## 8.0.12
+
+### Patch Changes
+
+- Updated dependencies [[`d19f9ad`](https://github.com/ardatan/graphql-tools/commit/d19f9ad67a6f56c99bccb8a5c6f4b840265e7780), [`6fe72ed`](https://github.com/ardatan/graphql-tools/commit/6fe72ed5bdfa751304ecaa7684ef400c78c15043)]:
+  - @ardatan/relay-compiler@13.0.6
+  - @graphql-tools/utils@13.2.4
+
 ## 8.0.11
 
 ### Patch Changes
