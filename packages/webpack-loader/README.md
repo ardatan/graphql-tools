@@ -16,7 +16,7 @@ custom scenarios.
 - `noDescription` (_default: `false`_) - strips descriptions from SDL documents. Has no effect on
   operations or fragments.
 - `noEmptyNodes` (_default: `false`_) - strips empty `arguments`, `directives`, and
-  `variableDefinitions` from SDL documents. Has no effect on operations or fragments.
+  `variableDefinitions` from SDL documents, operations, and fragments.
 - `noLoc` - accepted for compatibility. Location information is always stripped.
 - `replaceKinds` (_default: `false`_) - replaces `"kind": "Document"` strings in the emitted AST
   with `Kind.DOCUMENT` references from `graphql/language/kinds`.
