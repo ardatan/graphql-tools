@@ -63,8 +63,8 @@
     "@vue/compiler-sfc": "3.5.47",
     "astrojs-compiler-sync": "1.1.1",
     "content-tag": "4.3.0",
-    "svelte": "5.60.2",
-    "svelte2tsx": "0.7.65"
+    "svelte": "5.61.1",
+    "svelte2tsx": "0.7.66"
   },
   "publishConfig": {
     "directory": "dist",
