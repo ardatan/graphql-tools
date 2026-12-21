@@ -55,7 +55,7 @@
     "bun": "1.4.5"
   },
   "devDependencies": {
-    "@apollo/client": "4.3.11",
+    "@apollo/client": "4.3.12",
     "@apollo/subgraph": "^2.17.1",
     "@babel/core": "8.1.9",
     "@babel/plugin-transform-class-properties": "8.1.5",
@@ -97,7 +97,7 @@
     "husky": "9.1.7",
     "jest": "30.4.2",
     "lint-staged": "17.7.0",
-    "lru-cache": "11.6.0",
+    "lru-cache": "11.6.2",
     "patch-package": "8.0.1",
     "prettier": "3.10.3",
     "prettier-plugin-tailwindcss": "0.8.1",
