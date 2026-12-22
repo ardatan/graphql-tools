@@ -52,7 +52,7 @@
     "@graphql-tools/batch-execute": "^11.0.2"
   },
   "optionalDependencies": {
-    "bun": "1.4.5"
+    "bun": "1.5.0"
   },
   "devDependencies": {
     "@apollo/client": "4.3.12",
@@ -97,7 +97,7 @@
     "husky": "9.1.7",
     "jest": "30.4.2",
     "lint-staged": "17.7.0",
-    "lru-cache": "11.6.2",
+    "lru-cache": "11.6.3",
     "patch-package": "8.0.1",
     "prettier": "3.10.3",
     "prettier-plugin-tailwindcss": "0.8.1",
