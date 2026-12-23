@@ -129,7 +129,7 @@
       "undici": "8.14.0"
     },
     "postcss": "8.5.23",
-    "postcss-selector-parser": "7.1.6",
+    "postcss-selector-parser": "7.1.8",
     "react": "19.2.6",
     "react-dom": "19.3.1",
     "tmp": "0.2.7",
