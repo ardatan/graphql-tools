@@ -76,7 +76,7 @@
     "graphql-yoga": "6.2.0",
     "puppeteer": "26.3.0",
     "subscriptions-transport-ws": "0.11.0",
-    "webpack": "5.114.1",
+    "webpack": "5.114.2",
     "ws": "^8.23.2"
   },
   "publishConfig": {
