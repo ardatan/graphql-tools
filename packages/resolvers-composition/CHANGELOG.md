@@ -1,5 +1,15 @@
 # @graphql-tools/resolvers-composition
 
+## 8.0.14
+
+### Patch Changes
+
+- [#8777](https://github.com/ardatan/graphql-tools/pull/8777) [`3c634b5`](https://github.com/ardatan/graphql-tools/commit/3c634b5f9846f3a02feb5165eafd71d065051f15) Thanks [@renovate](https://github.com/apps/renovate)! - dependencies updates:
+    - Added dependency [`picomatch@^2.3.2` ↗︎](https://www.npmjs.com/package/picomatch/v/2.3.2) (to `dependencies`)
+    - Removed dependency [`micromatch@^4.0.8` ↗︎](https://www.npmjs.com/package/micromatch/v/4.0.8) (from `dependencies`)
+
+- [#8775](https://github.com/ardatan/graphql-tools/pull/8775) [`629732f`](https://github.com/ardatan/graphql-tools/commit/629732fa3892c1cad887f0794afd11b3be6709b1) Thanks [@koterpillar](https://github.com/koterpillar)! - Use Picomatch directly to match resolver type and field names.
+
 ## 8.0.13
 
 ### Patch Changes
