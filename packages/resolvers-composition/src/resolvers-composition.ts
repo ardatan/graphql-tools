@@ -1,6 +1,6 @@
 import { GraphQLFieldResolver, GraphQLScalarTypeConfig } from 'graphql';
 import _ from 'lodash';
-import micromatch from 'micromatch';
+import picomatch from 'picomatch';
 import { asArray } from '@graphql-tools/utils';
 import { chainFunctions } from './chain-functions.js';
 
@@ -36,7 +36,7 @@ function resolveRelevantMappings<Resolvers extends Record<string, any> = Record<
   }
 
   const [typeNameOrGlob, fieldNameOrGlob] = path.split('.');
-  const isTypeMatch = micromatch.matcher(typeNameOrGlob);
+  const isTypeMatch = picomatch(typeNameOrGlob);
 
   let fixedFieldGlob = fieldNameOrGlob;
   // convert single value OR `{singleField}` to `singleField` as matching will fail otherwise
@@ -45,7 +45,7 @@ function resolveRelevantMappings<Resolvers extends Record<string, any> = Record<
   }
   fixedFieldGlob = fixedFieldGlob.replaceAll(', ', ',').trim();
 
-  const isFieldMatch = micromatch.matcher(fixedFieldGlob);
+  const isFieldMatch = picomatch(fixedFieldGlob);
 
   const mappings: string[] = [];
   for (const typeName in resolvers) {

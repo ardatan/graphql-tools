@@ -406,6 +406,68 @@ describe('Resolvers composition', () => {
     expect(functionsCalled).not.toContain('parseLiteral');
   });
 
+  it('matches brace globs in both resolver types and fields', () => {
+    const resolvers = {
+      Query: { foo: () => 'foo', bar: () => 'bar', other: () => 'other' },
+      Mutation: { foo: () => 'foo' },
+      Subscription: { foo: () => 'foo' },
+    };
+    const composed = composeResolvers(resolvers, {
+      '{Query,Mutation}.{foo, bar}': next => (root, args, context, info) =>
+        `wrapped ${next(root, args, context, info)}`,
+    });
+
+    expect(composed.Query.foo()).toBe('wrapped foo');
+    expect(composed.Query.bar()).toBe('wrapped bar');
+    expect(composed.Query.other()).toBe('other');
+    expect(composed.Mutation.foo()).toBe('wrapped foo');
+    expect(composed.Subscription.foo()).toBe('foo');
+  });
+
+  it('preserves nested extglob matching for resolver types and fields', () => {
+    const resolvers = {
+      Query: {
+        a: () => 'a',
+        aa: () => 'aa',
+        b: () => 'b',
+        bc: () => 'bc',
+      },
+      A: { foo: () => 'A.foo' },
+      B: { foo: () => 'B.foo' },
+      BC: { foo: () => 'BC.foo' },
+    };
+    const wrap = (next: any) => (root: any, args: any, context: any, info: any) =>
+      `wrapped ${next(root, args, context, info)}`;
+
+    const omittedOnUpgrade = composeResolvers(resolvers, {
+      'Query.+(*(a)|bc)': wrap,
+      'Query.+(*(a)|!(a))': wrap,
+    });
+    expect(omittedOnUpgrade.Query.a()).toBe('wrapped a');
+    expect(omittedOnUpgrade.Query.aa()).toBe('wrapped aa');
+    expect(omittedOnUpgrade.Query.b()).toBe('b');
+    expect(omittedOnUpgrade.Query.bc()).toBe('bc');
+
+    const addedOnUpgrade = composeResolvers(resolvers, {
+      'Query.+(a|*(b))': wrap,
+    });
+    expect(addedOnUpgrade.Query.a()).toBe('a');
+    expect(addedOnUpgrade.Query.aa()).toBe('aa');
+    expect(addedOnUpgrade.Query.b()).toBe('wrapped b');
+
+    const typeOmittedOnUpgrade = composeResolvers(resolvers, {
+      '+(*(A)|BC).foo': wrap,
+    });
+    expect(typeOmittedOnUpgrade.A.foo()).toBe('wrapped A.foo');
+    expect(typeOmittedOnUpgrade.BC.foo()).toBe('BC.foo');
+
+    const typeAddedOnUpgrade = composeResolvers(resolvers, {
+      '+(A|*(B)).foo': wrap,
+    });
+    expect(typeAddedOnUpgrade.A.foo()).toBe('A.foo');
+    expect(typeAddedOnUpgrade.B.foo()).toBe('wrapped B.foo');
+  });
+
   it('should support glob pattern for fields - Query.{foo, bar}', async () => {
     const resolvers = {
       Query: {
