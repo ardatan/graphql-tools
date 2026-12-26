@@ -53,12 +53,12 @@
   "dependencies": {
     "@graphql-tools/utils": "^13.2.3",
     "lodash": "4.18.1",
-    "picomatch": "^4.0.7",
+    "picomatch": "^2.3.2",
     "tslib": "^2.4.0"
   },
   "devDependencies": {
     "@types/lodash": "4.17.28",
-    "@types/picomatch": "4.0.3"
+    "@types/picomatch": "2.3.4"
   },
   "publishConfig": {
     "directory": "dist",
