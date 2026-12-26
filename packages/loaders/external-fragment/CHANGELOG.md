@@ -1,5 +1,15 @@
 # @graphql-tools/external-fragment-loader
 
+## 1.0.13
+
+### Patch Changes
+
+- [#8777](https://github.com/ardatan/graphql-tools/pull/8777) [`3c634b5`](https://github.com/ardatan/graphql-tools/commit/3c634b5f9846f3a02feb5165eafd71d065051f15) Thanks [@renovate](https://github.com/apps/renovate)! - dependencies updates:
+    - Updated dependency [`memoizee@^0.4.18` ↗︎](https://www.npmjs.com/package/memoizee/v/0.4.18) (from `^0.4.17`, in `dependencies`)
+
+- [#8780](https://github.com/ardatan/graphql-tools/pull/8780) [`26c41a6`](https://github.com/ardatan/graphql-tools/commit/26c41a6dd206fd7b9cdb5f5ed301b4efdadda3c8) Thanks [@dependabot](https://github.com/apps/dependabot)! - dependencies updates:
+    - Updated dependency [`memoizee@^0.4.18` ↗︎](https://www.npmjs.com/package/memoizee/v/0.4.18) (from `^0.4.17`, in `dependencies`)
+
 ## 1.0.12
 
 ### Patch Changes

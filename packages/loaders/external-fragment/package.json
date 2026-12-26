@@ -1,6 +1,6 @@
 {
   "name": "@graphql-tools/external-fragment-loader",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "type": "module",
   "description": "A GraphQL loader that resolves cross-package fragment dependencies from external packages",
   "repository": {
