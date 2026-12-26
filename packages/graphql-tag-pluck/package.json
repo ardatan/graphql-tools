@@ -64,7 +64,7 @@
     "astrojs-compiler-sync": "1.1.1",
     "content-tag": "4.3.0",
     "svelte": "5.63.0",
-    "svelte2tsx": "0.7.67"
+    "svelte2tsx": "0.7.68"
   },
   "publishConfig": {
     "directory": "dist",

@@ -54,7 +54,7 @@
     "@graphql-tools/graphql-tag-pluck": "9.0.12",
     "@graphql-tools/load-files": "^8.0.11",
     "@graphql-tools/utils": "^13.2.4",
-    "memoizee": "^0.4.17",
+    "memoizee": "^0.4.18",
     "tslib": "^2.4.0",
     "unixify": "^1.0.0"
   },

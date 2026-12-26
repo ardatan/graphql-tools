@@ -97,7 +97,7 @@
     "husky": "9.1.7",
     "jest": "30.4.2",
     "lint-staged": "17.7.1",
-    "lru-cache": "11.6.4",
+    "lru-cache": "11.6.6",
     "patch-package": "8.0.1",
     "prettier": "3.10.3",
     "prettier-plugin-tailwindcss": "0.8.1",
