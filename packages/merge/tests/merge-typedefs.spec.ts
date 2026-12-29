@@ -527,12 +527,22 @@ describe('Merge TypeDefs', () => {
       );
     });
 
-    describe('repeatable directive matching', () => {
+    describe.each([
+      ['direct comparison', 0],
+      ['canonical keys', 12],
+    ])('repeatable directive matching with %s', (_, fillerCount) => {
+      // Enough distinct directives up front to switch matching to canonical keys.
+      const fillers = Array.from(
+        { length: fillerCount },
+        (_, index) => `@filler(index: ${index})`,
+      ).join(' ');
+
       const mergeRepeatable = (first: string, second: string) => {
         const merged = mergeTypeDefs([
           'directive @tag(value: JSON, other: JSON) repeatable on OBJECT',
-          `type Query ${first} { field: String }`,
-          `type Query ${second} { field: String }`,
+          'directive @filler(index: Int) repeatable on OBJECT',
+          `type Query ${fillers} ${first} { field: String }`,
+          `type Query ${fillers} ${second} { other: String }`,
         ]);
         const query = merged.definitions.find(
           definition =>
@@ -542,16 +552,36 @@ describe('Merge TypeDefs', () => {
         if (query.kind !== Kind.OBJECT_TYPE_DEFINITION) {
           throw new Error('expected Query object type');
         }
-        return query.directives ?? [];
+        const directives = query.directives ?? [];
+        expect(directives.filter(d => d.name.value === 'filler')).toHaveLength(fillerCount);
+        return directives.filter(d => d.name.value === 'tag');
+      };
+
+      const list = (values: number[]) => `@tag(value: [${values.join(', ')}])`;
+      const object = (entries: [string, number][]) =>
+        `@tag(value: { ${entries.map(([name, value]) => `${name}: ${value}`).join(', ')} })`;
+      const range = (length: number) => Array.from({ length }, (_, index) => index);
+      const largeList = range(1000);
+      const largeObject = range(20).map((index): [string, number] => [`f${index}`, index]);
+      const nested = (reverse: boolean) => {
+        const rows = range(8).map(row => {
+          const values = range(8).map(index => row * 8 + index);
+          return `[${(reverse ? values.reverse() : values).join(', ')}]`;
+        });
+        return `@tag(value: [${(reverse ? rows.reverse() : rows).join(', ')}])`;
       };
 
       it.each([
         ['reordered lists', '@tag(value: [1, 2, 3])', '@tag(value: [3, 1, 2])'],
+        ['repeated list values', '@tag(value: [1, 2, 1])', '@tag(value: [2, 1, 1])'],
         ['reordered nested lists', '@tag(value: [[1, 2], [3]])', '@tag(value: [[3], [2, 1]])'],
         ['reordered object fields', '@tag(value: { a: 1, b: 2 })', '@tag(value: { b: 2, a: 1 })'],
         ['reordered arguments', '@tag(value: 1, other: "x")', '@tag(other: "x", value: 1)'],
         ['null values', '@tag(value: null)', '@tag(value: null)'],
         ['no arguments', '@tag', '@tag'],
+        ['large reordered lists', list(largeList), list([...largeList].reverse())],
+        ['large reordered objects', object(largeObject), object([...largeObject].reverse())],
+        ['many nested list values', nested(false), nested(true)],
       ])('merges identical directives with %s', (_, first, second) => {
         expect(mergeRepeatable(first, second)).toHaveLength(1);
       });
@@ -572,6 +602,16 @@ describe('Merge TypeDefs', () => {
         ['shifted string boundaries', '@tag(value: ["ab", "c"])', '@tag(value: ["a", "bc"])'],
         ['nested list boundaries', '@tag(value: [[1], [2]])', '@tag(value: [[1, 2], []])'],
         ['object field boundaries', '@tag(value: { a: "b:c" })', '@tag(value: { ab: ":c" })'],
+        [
+          'different large list multiplicities',
+          list(largeList),
+          list([0, ...largeList.slice(0, -1)]),
+        ],
+        [
+          'different large object values',
+          object(largeObject),
+          object([...largeObject.slice(0, -1), ['f19', -1]]),
+        ],
       ])('keeps distinct directives with %s', (_, first, second) => {
         expect(mergeRepeatable(first, second)).toHaveLength(2);
       });
@@ -588,48 +628,59 @@ describe('Merge TypeDefs', () => {
           kind: Kind.VARIABLE,
           name: { kind: Kind.NAME, value: name },
         });
+        const prefix = range(fillerCount).map(index =>
+          withValue({ kind: Kind.INT, value: String(index) }),
+        );
         const definitions = { tag: definition };
 
         expect(
           mergeDirectives(
-            [withValue(variable('a'))],
-            [withValue(variable('b'))],
+            [...prefix, withValue(variable('a'))],
+            [...prefix, withValue(variable('b'))],
             undefined,
             definitions,
           ),
-        ).toHaveLength(1);
+        ).toHaveLength(fillerCount + 1);
         expect(
           mergeDirectives(
-            [withValue(variable('a'))],
-            [withValue({ kind: Kind.NULL })],
+            [...prefix, withValue(variable('a'))],
+            [...prefix, withValue({ kind: Kind.NULL })],
             undefined,
             definitions,
           ),
-        ).toHaveLength(2);
-      });
-
-      it('merges identical directives with large reordered lists', () => {
-        const values = Array.from({ length: 1000 }, (_, index) => index);
-        const reordered = [...values].reverse();
-        expect(
-          mergeRepeatable(
-            `@tag(value: [${values.join(', ')}])`,
-            `@tag(value: [${reordered.join(', ')}])`,
-          ),
-        ).toHaveLength(1);
+        ).toHaveLength(fillerCount + 2);
       });
 
       it('keeps distinct directives with the same arguments and different names', () => {
         const merged = mergeTypeDefs([
           'directive @a(value: Int) repeatable on OBJECT',
           'directive @b(value: Int) repeatable on OBJECT',
-          'type Query @a(value: 1) { field: String }',
-          'type Query @b(value: 1) { field: String }',
+          'directive @filler(index: Int) repeatable on OBJECT',
+          `type Query ${fillers} @a(value: 1) { field: String }`,
+          `type Query ${fillers} @b(value: 1) { field: String }`,
         ]);
         const printed = print(merged);
         expect(printed).toContain('@a(value: 1)');
         expect(printed).toContain('@b(value: 1)');
       });
+    });
+
+    it('deduplicates repeatable directives across the switch to canonical keys', () => {
+      const tags = Array.from({ length: 20 }, (_, index) => `@tag(value: [${index}, ${index}])`);
+      const merged = mergeTypeDefs([
+        'directive @tag(value: [Int]) repeatable on OBJECT',
+        `type Query ${tags.join(' ')} { field: String }`,
+        `type Query ${[...tags].reverse().join(' ')} @tag(value: [0, 1]) { field: String }`,
+      ]);
+      const query = merged.definitions.find(
+        definition =>
+          definition.kind === Kind.OBJECT_TYPE_DEFINITION && definition.name.value === 'Query',
+      );
+      assertSome(query);
+      if (query.kind !== Kind.OBJECT_TYPE_DEFINITION) {
+        throw new Error('expected Query object type');
+      }
+      expect(query.directives).toHaveLength(21);
     });
 
     it('should not merge non-identical, repeatable directives', () => {

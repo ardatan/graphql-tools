@@ -162,6 +162,119 @@ const getDirectiveKey = (directive: DirectiveNode): string =>
   encodeString(directive.name.value) +
   (directive.arguments ? getNamedValuesKey('A', directive.arguments) : '');
 
+// Small inputs are compared directly. Once these limits are exceeded, matching
+// switches to canonical keys so that the cost stays bounded.
+const MAX_DIRECT_DIRECTIVES = 8;
+const MAX_DIRECT_ENTRIES = 8;
+const DIRECT_BUDGET = 64;
+
+type NamedValue = { readonly name: NameNode; readonly value: ValueNode };
+
+// Remaining comparisons for the current direct match. Negative means the budget ran out.
+let budget = 0;
+
+function matchValues(a: ValueNode, b: ValueNode): boolean {
+  if (--budget < 0 || a.kind !== b.kind) {
+    return false;
+  }
+  switch (a.kind) {
+    case Kind.LIST:
+      return matchList(a.values, (b as typeof a).values);
+    case Kind.OBJECT:
+      return matchNamedValues(a.fields, (b as typeof a).fields);
+    case Kind.VARIABLE:
+    case Kind.NULL:
+      return true;
+    default:
+      return a.value === (b as typeof a).value;
+  }
+}
+
+function matchList(a: readonly ValueNode[], b: readonly ValueNode[]): boolean {
+  const length = a.length;
+  if (length !== b.length) {
+    return false;
+  }
+  if (length > MAX_DIRECT_ENTRIES) {
+    budget = -1;
+    return false;
+  }
+  let used = 0;
+  for (let i = 0; i < length; i++) {
+    const item = a[i];
+    if ((used & (1 << i)) === 0 && matchValues(item, b[i])) {
+      used |= 1 << i;
+      continue;
+    }
+    let j = 0;
+    for (; j < length; j++) {
+      if (budget < 0) {
+        return false;
+      }
+      if (j !== i && (used & (1 << j)) === 0 && matchValues(item, b[j])) {
+        used |= 1 << j;
+        break;
+      }
+    }
+    if (j === length) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function matchNamedValue(a: NamedValue, b: NamedValue): boolean {
+  return a.name.value === b.name.value && matchValues(a.value, b.value);
+}
+
+function matchNamedValues(a: readonly NamedValue[], b: readonly NamedValue[]): boolean {
+  const length = a.length;
+  if (length !== b.length) {
+    return false;
+  }
+  if (length === 1) {
+    return matchNamedValue(a[0], b[0]);
+  }
+  if (length > MAX_DIRECT_ENTRIES) {
+    budget = -1;
+    return false;
+  }
+  let used = 0;
+  for (let i = 0; i < length; i++) {
+    const item = a[i];
+    if ((used & (1 << i)) === 0 && matchNamedValue(item, b[i])) {
+      used |= 1 << i;
+      continue;
+    }
+    let j = 0;
+    for (; j < length; j++) {
+      if (budget < 0) {
+        return false;
+      }
+      if (j !== i && (used & (1 << j)) === 0 && matchNamedValue(item, b[j])) {
+        used |= 1 << j;
+        break;
+      }
+    }
+    if (j === length) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function matchDirectives(a: DirectiveNode, b: DirectiveNode): boolean {
+  if (a.name.value !== b.name.value) {
+    return false;
+  }
+  const argsA = a.arguments;
+  const argsB = b.arguments;
+  if (argsA === argsB) {
+    return true;
+  }
+  return !!argsA && !!argsB && matchNamedValues(argsA, argsB);
+}
+
 export function mergeDirectives(
   d1: ReadonlyArray<DirectiveNode> = [],
   d2: ReadonlyArray<DirectiveNode> = [],
@@ -192,6 +305,7 @@ export function mergeDirectives(
   }
   const result: DirectiveNode[] = [];
   let firstRepeatable: DirectiveNode | undefined;
+  let directRepeatable: DirectiveNode[] | undefined;
   let seenRepeatable: Set<string> | undefined;
   for (const directive of [...asNext, ...asFirst]) {
     if (
@@ -203,15 +317,45 @@ export function mergeDirectives(
       )
     ) {
       // Skip repeated, identical directives that come before this instance.
-      // Keys are only needed once there is more than one repeatable directive.
       if (!firstRepeatable) {
         firstRepeatable = directive;
         result.push(directive);
         continue;
       }
       if (!seenRepeatable) {
+        budget = DIRECT_BUDGET;
+        let duplicate = false;
+        if (!directRepeatable) {
+          duplicate = matchDirectives(directive, firstRepeatable);
+        } else if (directRepeatable.length < MAX_DIRECT_DIRECTIVES) {
+          for (let i = 0; i < directRepeatable.length; i++) {
+            if (matchDirectives(directive, directRepeatable[i])) {
+              duplicate = true;
+              break;
+            }
+            if (budget < 0) {
+              break;
+            }
+          }
+        } else {
+          budget = -1;
+        }
+        if (budget >= 0) {
+          if (!duplicate) {
+            directRepeatable ??= [firstRepeatable];
+            directRepeatable.push(directive);
+            result.push(directive);
+          }
+          continue;
+        }
         seenRepeatable = new Set<string>();
-        seenRepeatable.add(getDirectiveKey(firstRepeatable));
+        if (directRepeatable) {
+          for (const previous of directRepeatable) {
+            seenRepeatable.add(getDirectiveKey(previous));
+          }
+        } else {
+          seenRepeatable.add(getDirectiveKey(firstRepeatable));
+        }
       }
       const key = getDirectiveKey(directive);
       if (!seenRepeatable.has(key)) {
