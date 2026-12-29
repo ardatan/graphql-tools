@@ -1,5 +1,12 @@
 # @graphql-tools/mock
 
+## 10.1.7
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-tools/schema@11.0.12
+
 ## 10.1.6
 
 ### Patch Changes

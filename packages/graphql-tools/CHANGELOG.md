@@ -1,5 +1,12 @@
 # graphql-tools
 
+## 10.0.12
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-tools/schema@11.0.12
+
 ## 10.0.11
 
 ### Patch Changes

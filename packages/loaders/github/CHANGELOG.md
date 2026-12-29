@@ -1,5 +1,12 @@
 # @graphql-tools/github-loader
 
+## 10.0.14
+
+### Patch Changes
+
+- [#8787](https://github.com/ardatan/graphql-tools/pull/8787) [`4fa261f`](https://github.com/ardatan/graphql-tools/commit/4fa261ffb90cfbd25f5f58b2f24483df7f54d0cf) Thanks [@dependabot](https://github.com/apps/dependabot)! - dependencies updates:
+    - Updated dependency [`@graphql-tools/executor-http@^4.1.3` ↗︎](https://www.npmjs.com/package/@graphql-tools/executor-http/v/4.1.3) (from `^4.1.0`, in `dependencies`)
+
 ## 10.0.13
 
 ### Patch Changes

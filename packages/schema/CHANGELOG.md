@@ -1,5 +1,12 @@
 # @graphql-tools/schema
 
+## 11.0.12
+
+### Patch Changes
+
+- Updated dependencies [[`fbe882b`](https://github.com/ardatan/graphql-tools/commit/fbe882b729e509969178f936ce8dd295039d32a3)]:
+  - @graphql-tools/merge@10.0.12
+
 ## 11.0.11
 
 ### Patch Changes

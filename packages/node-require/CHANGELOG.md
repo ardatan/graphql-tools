@@ -1,5 +1,12 @@
 # @graphql-tools/node-require
 
+## 8.0.13
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @graphql-tools/load@9.1.6
+
 ## 8.0.12
 
 ### Patch Changes
