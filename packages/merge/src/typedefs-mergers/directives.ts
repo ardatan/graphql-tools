@@ -77,33 +77,75 @@ function mergeArguments(a1: readonly ArgumentNode[], a2: readonly ArgumentNode[]
   return result;
 }
 
-const matchValues = (a: ValueNode, b: ValueNode): boolean => {
-  if (a.kind === b.kind) {
-    switch (a.kind) {
-      case Kind.LIST:
-        return (
-          a.values.length === (b as typeof a).values.length &&
-          a.values.every(aVal => (b as typeof a).values.find(bVal => matchValues(aVal, bVal)))
-        );
-      case Kind.VARIABLE:
-      case Kind.NULL:
-        return true;
-      case Kind.OBJECT:
-        return (
-          a.fields.length === (b as typeof a).fields.length &&
-          a.fields.every(aField =>
-            (b as typeof a).fields.find(
-              bField =>
-                aField.name.value === bField.name.value && matchValues(aField.value, bField.value),
-            ),
-          )
-        );
-      default:
-        return a.value === (b as typeof a).value;
+// Keys are length-prefixed so that values of different kinds or boundaries never collide.
+function encodeString(value: string): string {
+  return value.length + ':' + value;
+}
+
+function joinUnordered(tag: string, keys: string[]): string {
+  const length = keys.length;
+  if (length > 1) {
+    keys.sort();
+  }
+  return tag + length + ':' + keys.join('');
+}
+
+function getNamedValuesKey(
+  tag: string,
+  entries: ReadonlyArray<{ readonly name: NameNode; readonly value: ValueNode }>,
+): string {
+  const length = entries.length;
+  if (length === 0) {
+    return tag + '0:';
+  }
+  if (length === 1) {
+    const entry = entries[0];
+    return tag + '1:' + encodeString(entry.name.value) + getValueKey(entry.value);
+  }
+  const keys = new Array<string>(length);
+  for (let i = 0; i < length; i++) {
+    const entry = entries[i];
+    keys[i] = encodeString(entry.name.value) + getValueKey(entry.value);
+  }
+  return joinUnordered(tag, keys);
+}
+
+function getValueKey(node: ValueNode): string {
+  switch (node.kind) {
+    case Kind.STRING:
+      return 'S' + encodeString(node.value);
+    case Kind.INT:
+      return 'I' + encodeString(node.value);
+    case Kind.FLOAT:
+      return 'F' + encodeString(node.value);
+    case Kind.ENUM:
+      return 'E' + encodeString(node.value);
+    case Kind.BOOLEAN:
+      return node.value ? 'T' : 'B';
+    case Kind.LIST: {
+      const values = node.values;
+      const length = values.length;
+      if (length === 1) {
+        return 'L1:' + getValueKey(values[0]);
+      }
+      const keys = new Array<string>(length);
+      for (let i = 0; i < length; i++) {
+        keys[i] = getValueKey(values[i]);
+      }
+      return joinUnordered('L', keys);
+    }
+    case Kind.OBJECT:
+      return getNamedValuesKey('O', node.fields);
+    case Kind.VARIABLE:
+      return 'V';
+    case Kind.NULL:
+      return 'N';
+    default: {
+      const other = node as { kind: string; value: unknown };
+      return 'X' + encodeString(other.kind) + encodeString(String(other.value));
     }
   }
-  return false;
-};
+}
 
 const isLinkDirective = (directive: DirectiveNode): boolean => directive.name.value === 'link';
 const getLinkDirectiveURL = (directive: DirectiveNode): string | undefined => {
@@ -113,21 +155,12 @@ const getLinkDirectiveURL = (directive: DirectiveNode): string | undefined => {
   return stringValue?.kind === 'StringValue' ? stringValue.value : undefined;
 };
 
-const matchArguments = (a: ArgumentNode, b: ArgumentNode): boolean =>
-  a.name.value === b.name.value && a.value.kind === b.value.kind && matchValues(a.value, b.value);
-
 /**
- * Check if a directive is an exact match of another directive based on their
- * arguments.
+ * Build a canonical key that identifies a directive by its name and arguments.
  */
-const matchDirectives = (a: DirectiveNode, b: DirectiveNode): boolean => {
-  const matched =
-    a.name.value === b.name.value &&
-    (a.arguments === b.arguments ||
-      (a.arguments?.length === b.arguments?.length &&
-        a.arguments?.every(argA => b.arguments?.find(argB => matchArguments(argA, argB)))));
-  return !!matched;
-};
+const getDirectiveKey = (directive: DirectiveNode): string =>
+  encodeString(directive.name.value) +
+  (directive.arguments ? getNamedValuesKey('A', directive.arguments) : '');
 
 export function mergeDirectives(
   d1: ReadonlyArray<DirectiveNode> = [],
@@ -158,6 +191,8 @@ export function mergeDirectives(
     }
   }
   const result: DirectiveNode[] = [];
+  let firstRepeatable: DirectiveNode | undefined;
+  let seenRepeatable: Set<string> | undefined;
   for (const directive of [...asNext, ...asFirst]) {
     if (
       isRepeatableDirective(
@@ -167,10 +202,20 @@ export function mergeDirectives(
         inferredRepeatable,
       )
     ) {
-      // look for repeated, identical directives that come before this instance
-      // if those exist, return null so that this directive gets removed.
-      const exactDuplicate = result.find(d => matchDirectives(directive, d));
-      if (!exactDuplicate) {
+      // Skip repeated, identical directives that come before this instance.
+      // Keys are only needed once there is more than one repeatable directive.
+      if (!firstRepeatable) {
+        firstRepeatable = directive;
+        result.push(directive);
+        continue;
+      }
+      if (!seenRepeatable) {
+        seenRepeatable = new Set<string>();
+        seenRepeatable.add(getDirectiveKey(firstRepeatable));
+      }
+      const key = getDirectiveKey(directive);
+      if (!seenRepeatable.has(key)) {
+        seenRepeatable.add(key);
         result.push(directive);
       }
     } else {
