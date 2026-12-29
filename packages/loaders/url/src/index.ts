@@ -39,7 +39,12 @@ type HeadersConfig = Record<string, string>;
 
 type HeadersOption = LoadFromUrlOptions['headers'];
 
-function mergeHeaderObjects(defaults: HeadersConfig, headers: HeadersConfig): HeadersConfig {
+function mergeHeaderObjects(
+  defaults: HeadersConfig | null | undefined,
+  headers: HeadersConfig | null | undefined,
+): HeadersConfig {
+  defaults ??= {};
+  headers ??= {};
   const names = new Set(Object.keys(headers).map(name => name.toLowerCase()));
   const merged: HeadersConfig = {};
   for (const [name, value] of Object.entries(defaults)) {
@@ -466,7 +471,10 @@ export class UrlLoader implements Loader<LoadFromUrlOptions> {
       () =>
         fetch(pointer, {
           method: defaultMethod,
-          headers: typeof options?.headers === 'function' ? options.headers() : options?.headers,
+          headers:
+            typeof options?.headers === 'function'
+              ? (options.headers() ?? undefined)
+              : options?.headers,
         }),
       res =>
         handleMaybePromise(

@@ -154,6 +154,25 @@ describe('Schema URL Loader', () => {
       expect(headers.get('auth')).toBe('1');
     });
 
+    it.each([null, undefined])('ignores a headers function that returns %s', async empty => {
+      const defaultsLoader = new UrlLoader({ headers: { 'user-agent': 'my-tool/1.0.0' } });
+      await defaultsLoader.load(testUrl, { customFetch, headers: () => empty });
+      expect(headers.get('user-agent')).toBe('my-tool/1.0.0');
+
+      const emptyDefaultsLoader = new UrlLoader({ headers: () => empty });
+      await emptyDefaultsLoader.load(testUrl, { customFetch, headers: { auth: '1' } });
+      expect(headers.get('auth')).toBe('1');
+
+      const [source] = await loader.load('http://localhost:3000/schema.graphql', {
+        headers: () => empty,
+        customFetch: async (_, opts) => {
+          expect(opts?.headers).toBeUndefined();
+          return new Response(testTypeDefs);
+        },
+      });
+      expect(source.document).toBeDefined();
+    });
+
     it('calls a default headers function once per request', async () => {
       const headersFn = jest.fn(() => ({ 'user-agent': 'my-tool/1.0.0' }));
       const defaultsLoader = new UrlLoader({ headers: headersFn });
