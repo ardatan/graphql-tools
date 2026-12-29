@@ -680,7 +680,8 @@ describe('Merge TypeDefs', () => {
       if (query.kind !== Kind.OBJECT_TYPE_DEFINITION) {
         throw new Error('expected Query object type');
       }
-      expect(query.directives).toHaveLength(21);
+      const kept = (query.directives ?? []).map(directive => print(directive)).sort();
+      expect(kept).toEqual([...tags, '@tag(value: [0, 1])'].sort());
     });
 
     it('should not merge non-identical, repeatable directives', () => {
