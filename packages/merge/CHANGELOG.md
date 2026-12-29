@@ -1,5 +1,11 @@
 # @graphql-tools/merge
 
+## 10.0.12
+
+### Patch Changes
+
+- [#8789](https://github.com/ardatan/graphql-tools/pull/8789) [`fbe882b`](https://github.com/ardatan/graphql-tools/commit/fbe882b729e509969178f936ce8dd295039d32a3) Thanks [@ardatan](https://github.com/ardatan)! - Match repeatable directives with canonical keys so that lists with different repeated values stay distinct and large arguments merge efficiently.
+
 ## 10.0.11
 
 ### Patch Changes
