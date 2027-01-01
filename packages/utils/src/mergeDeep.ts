@@ -36,7 +36,7 @@ type NormalizedMergeDeepOptions = {
     nonEnumerable: boolean;
   };
   /** Objects created by this merge. Only set for three or more sources. */
-  createdObjects?: Set<unknown>;
+  createdObjects?: WeakSet<object>;
 };
 
 function isMergeDeepOptions(value: unknown): value is MergeDeepOptions {
@@ -108,7 +108,7 @@ export function mergeDeep<S extends any[]>(
     respectNonEnumerableSymbols,
   );
   if (sources.length > 2) {
-    options.createdObjects = new Set();
+    options.createdObjects = new WeakSet();
   }
   return mergeDeepWithOptions(sources, options);
 }
