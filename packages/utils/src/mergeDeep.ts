@@ -217,6 +217,10 @@ function mergeDeepWithOptions<S extends any[]>(
         const outputPrototype = Object.getPrototypeOf(output);
         const sourcePrototype = Object.getPrototypeOf(source);
         if (sourcePrototype) {
+          // Accessors of a class can expose or lock the merged object, so it is not extended later.
+          if (sourcePrototype !== Object.prototype) {
+            createdObjects?.delete(output);
+          }
           for (const key of Object.getOwnPropertyNames(sourcePrototype)) {
             const descriptor = Object.getOwnPropertyDescriptor(sourcePrototype, key);
             if (isSome(descriptor)) {

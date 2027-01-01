@@ -396,6 +396,21 @@ describe('mergeDeep', () => {
     expect(fourth).toStrictEqual({ a: { b: { five: 5 }, c: { six: 6 } } });
   });
 
+  it('copies a merged object that a class setter has made non-extensible', () => {
+    class Resolvers {
+      set user(_value: unknown) {
+        Object.preventExtensions(this);
+      }
+    }
+
+    const merged = mergeDeep(
+      [{ Query: new Resolvers() }, { Query: { user: 1 } }, { Query: { post: 2 } }],
+      { respectPrototype: true },
+    );
+
+    expect(merged.Query.post).toBe(2);
+  });
+
   it('overrides property value with null from later source', () => {
     expect(mergeDeep([{ a: 'foo' }, { a: null }])).toEqual({ a: null });
   });
