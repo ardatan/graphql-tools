@@ -398,6 +398,10 @@ describe('mergeDeep', () => {
 
   it('copies a merged object that a class setter has made non-extensible', () => {
     class Resolvers {
+      get user(): unknown {
+        return null;
+      }
+
       set user(_value: unknown) {
         Object.preventExtensions(this);
       }
