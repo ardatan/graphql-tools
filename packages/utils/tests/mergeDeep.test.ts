@@ -363,6 +363,39 @@ describe('mergeDeep', () => {
     expect(nestedC).toStrictEqual({ a: { y: 3 } });
   });
 
+  it('does not copy the merged values again for every further source', () => {
+    const getPrototypeDepth = (value: any) => {
+      let depth = 0;
+      while ((value = Object.getPrototypeOf(value))) {
+        depth++;
+      }
+      return depth;
+    };
+    const sources = Array.from({ length: 50 }, (_, i) => ({ Query: { [`field${i}`]: () => i } }));
+
+    const two = mergeDeep(sources.slice(0, 2), { respectPrototype: true });
+    const all = mergeDeep(sources, { respectPrototype: true });
+
+    expect(getPrototypeDepth(all.Query)).toBe(getPrototypeDepth(two.Query));
+    expect(Object.keys(all.Query)).toEqual(sources.map((_, i) => `field${i}`));
+    expect(all.Query.field49).toBe(sources[49].Query['field49']);
+  });
+
+  it('does not write into a source when more than two sources share a nested object', () => {
+    const first = { a: { b: { one: 1 } } };
+    const second = { a: { c: { two: 2 } } };
+    const third = { a: { b: { three: 3 }, c: { four: 4 } } };
+    const fourth = { a: { b: { five: 5 }, c: { six: 6 } } };
+
+    expect(mergeDeep([first, second, third, fourth])).toStrictEqual({
+      a: { b: { one: 1, three: 3, five: 5 }, c: { two: 2, four: 4, six: 6 } },
+    });
+    expect(first).toStrictEqual({ a: { b: { one: 1 } } });
+    expect(second).toStrictEqual({ a: { c: { two: 2 } } });
+    expect(third).toStrictEqual({ a: { b: { three: 3 }, c: { four: 4 } } });
+    expect(fourth).toStrictEqual({ a: { b: { five: 5 }, c: { six: 6 } } });
+  });
+
   it('overrides property value with null from later source', () => {
     expect(mergeDeep([{ a: 'foo' }, { a: null }])).toEqual({ a: null });
   });

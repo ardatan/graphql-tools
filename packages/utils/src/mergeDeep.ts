@@ -35,6 +35,8 @@ type NormalizedMergeDeepOptions = {
     enumerable: boolean;
     nonEnumerable: boolean;
   };
+  /** Objects created by this merge. Only set for three or more sources. */
+  createdObjects?: Set<unknown>;
 };
 
 function isMergeDeepOptions(value: unknown): value is MergeDeepOptions {
@@ -105,6 +107,9 @@ export function mergeDeep<S extends any[]>(
     respectArrayLength,
     respectNonEnumerableSymbols,
   );
+  if (sources.length > 2) {
+    options.createdObjects = new Set();
+  }
   return mergeDeepWithOptions(sources, options);
 }
 
@@ -133,7 +138,7 @@ function mergeDeepWithOptions<S extends any[]>(
   sources: S,
   options: NormalizedMergeDeepOptions,
 ): UnboxIntersection<UnionToIntersection<BoxedTupleTypes<S>>> & any {
-  const { respectPrototype, respectSymbols } = options;
+  const { respectPrototype, respectSymbols, createdObjects } = options;
   const respectEnumerableSymbols = respectSymbols.enumerable;
   const respectNonEnumerableSymbols = respectSymbols.nonEnumerable;
 
@@ -185,7 +190,14 @@ function mergeDeepWithOptions<S extends any[]>(
 
   let output: any;
   let outputIsObject = false;
-  for (let i = 0; i < sourcesLength; i++) {
+  let startIndex = 0;
+  // Extend an object this merge already created instead of copying it again for every source.
+  if (createdObjects?.has(firstSource) && isObject(sources[1])) {
+    output = firstSource;
+    outputIsObject = true;
+    startIndex = 1;
+  }
+  for (let i = startIndex; i < sourcesLength; i++) {
     const source = sources[i];
     if (source === undefined) {
       continue;
@@ -195,6 +207,7 @@ function mergeDeepWithOptions<S extends any[]>(
       // instead of mutating it or writing onto a shared built-in prototype.
       if (!outputIsObject) {
         output = {};
+        createdObjects?.add(output);
         outputIsObject = true;
         if (respectPrototype) {
           Object.setPrototypeOf(output, Object.create(Object.getPrototypeOf(source)));
