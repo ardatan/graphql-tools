@@ -1,5 +1,11 @@
 # @graphql-tools/utils
 
+## 13.2.5
+
+### Patch Changes
+
+- [#8792](https://github.com/ardatan/graphql-tools/pull/8792) [`e48e4ba`](https://github.com/ardatan/graphql-tools/commit/e48e4baa77a7a02a954a46c5e3b3fb201a055534) Thanks [@IgorReszczynski](https://github.com/IgorReszczynski)! - Make `mergeDeep`, and with it `mergeResolvers`, fast when many sources define the same nested object
+
 ## 13.2.4
 
 ### Patch Changes
