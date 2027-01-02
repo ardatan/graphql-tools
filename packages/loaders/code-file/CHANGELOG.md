@@ -1,5 +1,14 @@
 # @graphql-tools/code-file-loader
 
+## 9.1.5
+
+### Patch Changes
+
+- Updated dependencies [[`e48e4ba`](https://github.com/ardatan/graphql-tools/commit/e48e4baa77a7a02a954a46c5e3b3fb201a055534)]:
+  - @graphql-tools/utils@13.2.5
+  - @graphql-tools/graphql-tag-pluck@9.0.13
+  - @graphql-tools/load-files@8.0.12
+
 ## 9.1.4
 
 ### Patch Changes

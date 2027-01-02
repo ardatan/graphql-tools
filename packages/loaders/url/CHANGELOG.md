@@ -1,5 +1,13 @@
 # @graphql-tools/url-loader
 
+## 10.2.2
+
+### Patch Changes
+
+- Updated dependencies [[`e48e4ba`](https://github.com/ardatan/graphql-tools/commit/e48e4baa77a7a02a954a46c5e3b3fb201a055534)]:
+  - @graphql-tools/utils@13.2.5
+  - @graphql-tools/executor-legacy-ws@2.1.2
+
 ## 10.2.1
 
 ### Patch Changes

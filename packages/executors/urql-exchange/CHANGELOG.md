@@ -1,5 +1,12 @@
 # @graphql-tools/executor-urql-exchange
 
+## 2.0.12
+
+### Patch Changes
+
+- Updated dependencies [[`e48e4ba`](https://github.com/ardatan/graphql-tools/commit/e48e4baa77a7a02a954a46c5e3b3fb201a055534)]:
+  - @graphql-tools/utils@13.2.5
+
 ## 2.0.11
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @graphql-tools/executor-yoga
 
+## 5.0.8
+
+### Patch Changes
+
+- Updated dependencies [[`e48e4ba`](https://github.com/ardatan/graphql-tools/commit/e48e4baa77a7a02a954a46c5e3b3fb201a055534)]:
+  - @graphql-tools/utils@13.2.5
+  - @graphql-tools/executor-envelop@5.0.13
+
 ## 5.0.7
 
 ### Patch Changes
